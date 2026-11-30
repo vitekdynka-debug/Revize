@@ -957,6 +957,8 @@ export const useProtocolHtml = (
   hideUnchecked = false,
   /** Only defective equipment in the tables, with the count of checked pieces. */
   defectsOnly = false,
+  /** Without the introduction of the workplace check. */
+  hideIntro = false,
 ) =>
   useQuery<string, ApiRequestError>({
     queryKey: [
@@ -970,6 +972,7 @@ export const useProtocolHtml = (
       hideOverview,
       hideUnchecked,
       defectsOnly,
+      hideIntro,
     ],
     queryFn: async () =>
       (
@@ -983,6 +986,7 @@ export const useProtocolHtml = (
             overview: hideOverview ? 'hide' : undefined,
             unchecked: hideUnchecked ? 'hide' : undefined,
             items: defectsOnly ? 'defects' : undefined,
+            intro: hideIntro ? 'hide' : undefined,
           })}`,
         )
       ).text(),

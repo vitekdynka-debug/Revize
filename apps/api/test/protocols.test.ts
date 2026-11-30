@@ -713,6 +713,12 @@ describe('protocol categories', () => {
     const listed = (await api('GET', `/api/inspections/${id}/protocol.html?items=defects`)).body;
     expect(listed).toMatch(/<td>(<strong>VOZ-\d<\/strong> )?Vozík (hand_truck|roll_container)/);
     expect(listed).toContain('<td>Vyosené kolečko</td>');
+    // The defect card says what the item is (not in the shortest protocol).
+    expect(listed).toMatch(/<div class="what">Vozík (hand_truck|roll_container)/);
+    const shortest = (
+      await api('GET', `/api/inspections/${id}/protocol.html?items=defects&size=shortest`)
+    ).body;
+    expect(shortest).not.toContain('class="what"');
     // One section under the category; the types' own names are not section titles.
     expect(listed).toContain('Technické vybavení se závadou – Technické vybavení – ostatní');
     expect(listed).not.toContain('se závadou – Vozík');
@@ -734,6 +740,17 @@ describe('protocol categories', () => {
     >();
     expect(allIntros[0]!.key).toBe('all');
     expect(allIntros[0]!.text).toContain('{{pocet Žebřík}} ks přenosných žebříků');
+    // A text that already speaks about the ladders gets no second sentence about them.
+    await api('PUT', `/api/inspections/${all}/protocol-intros/${created[0]!.id}`, {
+      text: 'Vozíky v Hale C1. Dále kontrola přenosných žebříků dle ČSN EN 131.',
+    });
+    const once = (await api('GET', `/api/inspections/${all}/protocol.html?${mixed}`)).body;
+    expect(once).toContain('Vozíky v Hale C1.');
+    expect(once).not.toContain('Na pracovištích dále byla provedena kontrola');
+    // The protocol can leave the introduction out.
+    const without = (await api('GET', `/api/inspections/${all}/protocol.html?${mixed}&intro=hide`))
+      .body;
+    expect(without).not.toContain('<div class="intro">');
 
     // One protocol for the category in the ZIP of protocols per type.
     const zip = await api('GET', `/api/inspections/${id}/protocols.zip`);

@@ -200,6 +200,8 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         kontroly (hala, přístup), třeba když jsou jen pro vás. Fotky závad zůstávají.
       - Přepínač **Nezkontrolované v tabulce** (zapamatuje se): vypnutý vynechá artikly bez
         výsledku z tabulky vybavení i z přílohy 1.
+      - Přepínač **Kontrola pracovišť (úvodní text)** (zapamatuje se): vypnutý vynechá úvodní
+        text za tabulkou s datem.
       - Přepínač **Jen vybavení se závadou** (zapamatuje se): pro firmy, které evidují jen
         závadné kusy. Tabulka i příloha 1 obsahují jen artikly se závadou a pod údaji o kontrole
         je u každého typu věta „zkontrolováno celkem N ks, v protokolu je uvedeno jen vybavení

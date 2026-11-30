@@ -45,6 +45,7 @@ const SHORTEST_KEY = 'revize.protocol.shortest';
 const OVERVIEW_KEY = 'revize.protocol.hideOverview';
 const UNCHECKED_KEY = 'revize.protocol.hideUnchecked';
 const DEFECTS_ONLY_KEY = 'revize.protocol.defectsOnly';
+const HIDE_INTRO_KEY = 'revize.protocol.hideIntro';
 
 function loadFlag(key: string): boolean {
   try {
@@ -293,6 +294,7 @@ export function ProtocolPreview({
   const [hideOverview, setHideOverview] = useState(() => loadFlag(OVERVIEW_KEY));
   const [hideUnchecked, setHideUnchecked] = useState(() => loadFlag(UNCHECKED_KEY));
   const [defectsOnly, setDefectsOnly] = useState(() => loadFlag(DEFECTS_ONLY_KEY));
+  const [hideIntro, setHideIntro] = useState(() => loadFlag(HIDE_INTRO_KEY));
   // The choice of red / yellow defects only applies to types with risk levels (racks).
   const hasRiskLevels = types.some(
     (t) => (!typeIds.length || typeIds.includes(t.id)) && t.riskLevels,
@@ -309,6 +311,7 @@ export function ProtocolPreview({
     hideOverview,
     hideUnchecked,
     defectsOnly,
+    hideIntro,
   );
   const frame = useRef<HTMLIFrameElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -325,6 +328,7 @@ export function ProtocolPreview({
         overview: hideOverview ? 'hide' : undefined,
         unchecked: hideUnchecked ? 'hide' : undefined,
         items: defectsOnly ? 'defects' : undefined,
+        intro: hideIntro ? 'hide' : undefined,
         ...query,
       })}`,
       name,
@@ -441,6 +445,15 @@ export function ProtocolPreview({
             onChange={(e) => {
               setShortest(e.currentTarget.checked);
               saveShortest(e.currentTarget.checked);
+            }}
+          />
+          <Switch
+            label="Kontrola pracovišť (úvodní text)"
+            description="Úvodní text za tabulkou s datem: tiskne se u typů s kontrolou pracovišť (vozíky, vybavení pracovišť). Vypnuté: protokol bez úvodu."
+            checked={!hideIntro}
+            onChange={(e) => {
+              setHideIntro(!e.currentTarget.checked);
+              saveFlag(HIDE_INTRO_KEY, !e.currentTarget.checked);
             }}
           />
           <Switch

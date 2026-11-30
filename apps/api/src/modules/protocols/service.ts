@@ -164,6 +164,8 @@ export function createProtocolsService(
     defectsOnly = false,
     /** False: photos stay references (only the texts are wanted, e.g. the intro editor). */
     withPhotos = true,
+    /** Without the introduction ("Kontrola pracovišť" switched off for this protocol). */
+    hideIntro = false,
   ): Promise<ProtocolData> {
     const inspection = await inspections.get(auth, inspectionId);
     // A protocol of some equipment types contains only their items and their protocol texts.
@@ -366,6 +368,7 @@ export function createProtocolsService(
         introTemplate,
         intro: fillProtocolTemplate(introTemplate, values),
         addition,
+        what,
         values,
         items: rows,
         checkedCount,
@@ -393,12 +396,22 @@ export function createProtocolsService(
     const main =
       sections.find((s) => s.typeName === OTHER_EQUIPMENT_CATEGORY && s.introTemplate.trim()) ??
       sections.find((s) => s.introTemplate.trim());
+    const mentions = (text: string, s: (typeof sections)[number]) => {
+      const lower = text.toLocaleLowerCase('cs');
+      return (
+        lower.includes(`{{${countPlaceholder(s.typeName)}}}`.toLocaleLowerCase('cs')) ||
+        Boolean(s.what && lower.includes(s.what.toLocaleLowerCase('cs')))
+      );
+    };
     const combinedTemplate =
       introOverrides[ALL_TYPES_INTRO_KEY] ??
       (main
         ? [
             main.introTemplate.trim(),
-            ...sections.filter((s) => s !== main).flatMap((s) => ['', s.addition]),
+            // Not when the text already speaks about the category (written by hand before).
+            ...sections
+              .filter((s) => s !== main && !mentions(main.introTemplate, s))
+              .flatMap((s) => ['', s.addition]),
           ].join('\n')
         : '');
     const introTemplate =
@@ -471,7 +484,7 @@ export function createProtocolsService(
       leadInspector: inspection.leadInspectorName,
       note: inspection.note,
       sections,
-      intro,
+      intro: hideIntro ? '' : intro,
       introTemplate,
       overviewPhotos,
       labelPhotos,
@@ -586,6 +599,8 @@ export function createProtocolsService(
           options.hideOverview,
           options.hideUnchecked,
           options.defectsOnly,
+          true,
+          options.hideIntro,
         ),
         { part: options.part },
       );
@@ -611,6 +626,8 @@ export function createProtocolsService(
         options.hideOverview,
         options.hideUnchecked,
         options.defectsOnly,
+        true,
+        options.hideIntro,
       );
       const bytes = await pdf.render(
         renderProtocolHtml(data, { pageFrame: false, part: options.part }),
@@ -643,6 +660,8 @@ export function createProtocolsService(
         options.hideOverview,
         options.hideUnchecked,
         options.defectsOnly,
+        true,
+        options.hideIntro,
       );
       return {
         data: await renderProtocolDocx(data, options.part),
@@ -776,6 +795,8 @@ export interface ProtocolOptions {
   hideUnchecked?: boolean;
   /** Only defective equipment in the tables, with the count of checked pieces. */
   defectsOnly?: boolean;
+  /** Without the introduction of the workplace check. */
+  hideIntro?: boolean;
 }
 
 export type ProtocolsService = ReturnType<typeof createProtocolsService>;
