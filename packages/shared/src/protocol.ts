@@ -33,8 +33,8 @@ export const PROTOCOL_PLACEHOLDERS = [
 
 /** On its own line in a protocol text: the label photos of the inspection go there. */
 export const LABEL_PHOTO_PLACEHOLDER = '{{foto_nalepky}}';
-/** Printed height of a label photo (mm). */
-export const LABEL_PHOTO_HEIGHT = 45;
+/** Printed height of a label photo (mm); its width follows the photo (never cropped). */
+export const LABEL_PHOTO_HEIGHT = 20;
 export type ProtocolPlaceholder = (typeof PROTOCOL_PLACEHOLDERS)[number][0];
 
 /** `2026-01-31` + 1 month = `2026-02-28` (the day is clamped to the end of the month). */

@@ -40,9 +40,17 @@ const canvasImages: ImageProcessor = {
       return null;
     }
   },
-  async fit(data, width, height) {
+  async fit(data, width, height, keepAspect) {
     try {
-      const blob = await coverJpeg(new Blob([new Uint8Array(data)]), width, height, 0.82);
+      const source = new Blob([new Uint8Array(data)]);
+      let target = width;
+      if (keepAspect) {
+        // Not cropped: the width follows the photo's proportions.
+        const bitmap = await createImageBitmap(source);
+        target = Math.max(1, Math.round((bitmap.width * height) / bitmap.height));
+        bitmap.close();
+      }
+      const blob = await coverJpeg(source, target, height, 0.82);
       return new Uint8Array(await blob.arrayBuffer());
     } catch {
       return null;

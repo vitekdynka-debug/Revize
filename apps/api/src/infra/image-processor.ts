@@ -25,7 +25,13 @@ export interface ImageProcessor {
   ): Promise<ProcessedImage | null>;
   /**
    * The image cropped to fill exactly `width` × `height` pixels (JPEG): photos in the protocol
-   * at 300 dpi of their printed size. `null` = not a readable image.
+   * at 300 dpi of their printed size. `null` = not a readable image. `keepAspect`: not cropped,
+   * only scaled to `height` (the label photo as the user cut it).
    */
-  fit(data: Uint8Array, width: number, height: number): Promise<Uint8Array | null>;
+  fit(
+    data: Uint8Array,
+    width: number,
+    height: number,
+    keepAspect?: boolean,
+  ): Promise<Uint8Array | null>;
 }

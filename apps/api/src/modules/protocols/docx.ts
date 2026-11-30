@@ -341,7 +341,8 @@ function protocolText(text: string, labelPhotos: readonly string[] = []): Paragr
   return parseProtocolText(text).flatMap((block) => {
     if (block.kind === 'img') {
       const runs = labelPhotos
-        .map((src) => imageRun(src, LABEL_PHOTO_HEIGHT * (4 / 3), LABEL_PHOTO_HEIGHT))
+        // The height decides (the photo keeps its proportions, as wide as the page at most).
+        .map((src) => imageRun(src, 170, LABEL_PHOTO_HEIGHT))
         .filter((r): r is ImageRun => r !== null);
       return runs.length
         ? [new Paragraph({ spacing: { before: mm(1), after: mm(2) }, children: runs })]

@@ -541,10 +541,16 @@ describe('only defective equipment in the protocol', () => {
     })
       .jpeg()
       .toBuffer();
+    // A long narrow label (4:1), as the user cut it.
+    const strip = await sharp({
+      create: { width: 800, height: 200, channels: 3, background: '#ff0' },
+    })
+      .jpeg()
+      .toBuffer();
     const label = await upload(
       `/api/photos/${newId()}`,
       { owner: 'inspection', inspectionId: id, purpose: 'label' },
-      jpeg,
+      strip,
       'image/jpeg',
     );
     expect(label.statusCode, label.body).toBe(201);
@@ -575,6 +581,13 @@ describe('only defective equipment in the protocol', () => {
     expect(all).toMatch(/<p>Pracoviště:<\/p><ul><li>[^<]+<\/li>/);
     // One label photo in the texts; the other inspection photo stays in Fotodokumentace.
     expect(all.match(/<div class="label-photos"><img/g)).toHaveLength(1);
+    // Not cropped: 2 cm high at 300 dpi, the width following its 4:1 proportions.
+    const src = /<div class="label-photos"><img src="data:image\/jpeg;base64,([^"]+)"/.exec(
+      all,
+    )![1]!;
+    const size = await sharp(Buffer.from(src, 'base64')).metadata();
+    expect(size.height).toBe(236);
+    expect(size.width).toBe(944);
 
     const defects = (await api('GET', `/api/inspections/${id}/protocol.html?items=defects${list}`))
       .body;

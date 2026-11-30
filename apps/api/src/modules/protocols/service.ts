@@ -540,10 +540,12 @@ export function createProtocolsService(
           const p = refs[Number(ref.slice(4))];
           if (!p) return null;
           if (await files.exists(p.storageKey)) {
+            // As the user cut it: only scaled to the printed height, never cropped.
             const fitted = await images.fit(
               await files.read(p.storageKey),
-              Math.round((labelHeight * 4) / 3),
               labelHeight,
+              labelHeight,
+              true,
             );
             if (fitted) return `data:image/jpeg;base64,${Buffer.from(fitted).toString('base64')}`;
           }

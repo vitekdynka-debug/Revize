@@ -27,7 +27,7 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
   (`PUT /photos/:id/purpose`). Do Fotodokumentace nejde.
 - **Text protokolu u typu vybavení** dostal značky `{{pocet_zkontrolovanych}}`, `{{pracoviste}}`
   (odrážky s halami, kde se typ kontroloval) a `{{foto_nalepky}}` (na samostatném řádku: fotky
-  nálepky, 4,5 cm na výšku). Text jako „Celkem bylo zkontrolováno {{pocet_zkontrolovanych}}
+  nálepky, 2 cm na výšku, neořezané – poměr stran jako po oříznutí v aplikaci). Text jako „Celkem bylo zkontrolováno {{pocet_zkontrolovanych}}
   mobilních zařízení…“ si tak uživatel napíše sám, pro každý typ jinak.
 
 ## Důsledky

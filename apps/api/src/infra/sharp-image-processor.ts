@@ -37,11 +37,20 @@ export class SharpImageProcessor implements ImageProcessor {
     }
   }
 
-  async fit(data: Uint8Array, width: number, height: number): Promise<Uint8Array | null> {
+  async fit(
+    data: Uint8Array,
+    width: number,
+    height: number,
+    keepAspect = false,
+  ): Promise<Uint8Array | null> {
     try {
       const out = await sharp(data, { failOn: 'error' })
         .rotate()
-        .resize(width, height, { fit: 'cover', withoutEnlargement: false })
+        .resize(
+          keepAspect
+            ? { height, withoutEnlargement: false }
+            : { width, height, fit: 'cover', withoutEnlargement: false },
+        )
         .jpeg({ quality: 82, mozjpeg: true })
         .withMetadata({ density: 300 })
         .toBuffer();
