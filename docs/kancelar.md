@@ -216,6 +216,9 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         v Hale C1“. Typ vybavení se nemění; _Vrátit text typu_ vrátí původní znění. Jde to jen
         u otevřené kontroly. Značka `{{provozovna}}` vypíše název provozovny, `{{pracoviste}}`
         haly z umístění artiklů.
+      - Protokol s **více typy** má jeden společný úvod (typy s počty kusů, všechna pracoviště,
+        fotka nálepky jednou), ne úvod každého typu pod sebou. V náhledu se upravuje jako
+        _Úvodní text tohoto protokolu – všechny typy_. Protokol jednoho typu má úvod toho typu.
       - Do textu protokolu u typu vybavení můžete psát značky `{{pocet_zkontrolovanych}}`,
         `{{pracoviste}}` (odrážky s halami) a `{{foto_nalepky}}` (na samostatném řádku: vloží
         fotku nálepky). Fotku nálepky vyfotí technik v terénu, nebo v detailu kontroly označíte

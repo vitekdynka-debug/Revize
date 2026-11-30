@@ -1,5 +1,8 @@
 import {
+  ALL_TYPES_INTRO_KEY,
   LABEL_PHOTO_HEIGHT,
+  LABEL_PHOTO_PLACEHOLDER,
+  combinedIntroTemplate,
   LOCATION_SEPARATOR,
   appendixColumns,
   checkDays,
@@ -232,6 +235,16 @@ export function createProtocolsService(
       .where(eq(inspectionTable.id, inspectionId));
     const inspectors = inspection.inspectors.map((i) => i.displayName);
     const nextDates: string[] = [];
+    const valuesOf = (next: string | null, count: number, places: string[]) => ({
+      pocet_zkontrolovanych: String(count),
+      pracoviste: places.map((place) => `• ${place}`).join('\n'),
+      firma: org.name,
+      zakaznik: inspection.customerName,
+      provozovna: inspection.siteName,
+      datum_kontroly: daysText,
+      technik: inspectors.join(', '),
+      datum_pristi_kontroly: czechDate(next),
+    });
     const sections = types
       .sort((a, b) => a.name.localeCompare(b.name, 'cs'))
       .map((type) => {
@@ -251,17 +264,10 @@ export function createProtocolsService(
         const checked = items.filter((i) => i.equipmentTypeId === type.id && i.result);
         const checkedCount = inspection.checkedCounts[type.id] ?? checked.length;
         // The halls (first level of the location) where the type was checked, as list items.
-        const places = [...new Set(checked.map((i) => i.locationPath[0]).filter(Boolean))];
-        const values = {
-          pocet_zkontrolovanych: String(checkedCount),
-          pracoviste: places.map((place) => `• ${place}`).join('\n'),
-          firma: org.name,
-          zakaznik: inspection.customerName,
-          provozovna: inspection.siteName,
-          datum_kontroly: daysText,
-          technik: inspectors.join(', '),
-          datum_pristi_kontroly: czechDate(next),
-        };
+        const places = [
+          ...new Set(checked.map((i) => i.locationPath[0]).filter((p): p is string => Boolean(p))),
+        ];
+        const values = valuesOf(next, checkedCount, places);
         const text = fillProtocolTemplate(type.protocolTemplate, values);
         // The introduction edited for this protocol only, else the type's (ADR-0024).
         const intro = fillProtocolTemplate(introOverrides[type.id] ?? type.protocolIntro, values);
@@ -286,6 +292,32 @@ export function createProtocolsService(
           }));
         return { typeId: type.id, typeName: type.name, text, intro, items: rows, checkedCount };
       });
+    // One introduction: the type's, or one common text for several types (ADR-0024).
+    const checkedPlaces = [
+      ...new Set(
+        items
+          .filter((i) => i.result)
+          .map((i) => i.locationPath[0])
+          .filter(Boolean),
+      ),
+    ];
+    const intro =
+      sections.length > 1
+        ? fillProtocolTemplate(
+            introOverrides[ALL_TYPES_INTRO_KEY] ??
+              combinedIntroTemplate(
+                sections.map((s) => ({ name: s.typeName, count: s.checkedCount })),
+                types.some((t) =>
+                  (introOverrides[t.id] ?? t.protocolIntro).includes(LABEL_PHOTO_PLACEHOLDER),
+                ),
+              ),
+            valuesOf(
+              [...nextDates].sort()[0] ?? null,
+              sections.reduce((sum, s) => sum + s.checkedCount, 0),
+              checkedPlaces as string[],
+            ),
+          )
+        : (sections[0]?.intro ?? '');
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
     // technician's own authorization.
@@ -346,6 +378,7 @@ export function createProtocolsService(
       leadInspector: inspection.leadInspectorName,
       note: inspection.note,
       sections,
+      intro,
       overviewPhotos,
       labelPhotos,
       defectsOnly,
@@ -570,8 +603,19 @@ export function createProtocolsService(
         false,
         false,
       );
+      if (data.sections.length > 1) {
+        const custom = overrides[ALL_TYPES_INTRO_KEY];
+        return [
+          {
+            key: ALL_TYPES_INTRO_KEY,
+            typeName: 'všechny typy',
+            text: custom ?? data.intro ?? '',
+            custom: custom !== undefined,
+          },
+        ];
+      }
       return data.sections.map((s) => ({
-        equipmentTypeId: s.typeId!,
+        key: s.typeId!,
         typeName: s.typeName,
         text: overrides[s.typeId!] ?? s.intro ?? '',
         custom: overrides[s.typeId!] !== undefined,

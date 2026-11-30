@@ -872,17 +872,18 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
     async setProtocolIntro(
       auth: AuthContext,
       inspectionId: string,
-      equipmentTypeId: string,
+      /** The equipment type, or `all` for the common text of several types. */
+      key: string,
       text: string | null,
     ): Promise<void> {
       await db.transaction(async (tx) => {
         const row = await lockInspection(tx, auth, inspectionId);
         if (row.status === 'closed') throw inspectionClosed();
-        const before = row.protocolIntros[equipmentTypeId] ?? null;
+        const before = row.protocolIntros[key] ?? null;
         if (before === text) return;
         const protocolIntros = { ...row.protocolIntros };
-        if (text === null) delete protocolIntros[equipmentTypeId];
-        else protocolIntros[equipmentTypeId] = text;
+        if (text === null) delete protocolIntros[key];
+        else protocolIntros[key] = text;
         await tx
           .update(inspection)
           .set({ protocolIntros, version: row.version + 1, updatedAt: new Date() })
@@ -893,8 +894,8 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           'inspection.protocol_intro',
           'inspection',
           inspectionId,
-          { equipmentTypeId, text: before },
-          { equipmentTypeId, text },
+          { key, text: before },
+          { key, text },
         );
       });
     },

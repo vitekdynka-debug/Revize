@@ -175,7 +175,7 @@ function IntroEditor({
   return (
     <Accordion variant="contained">
       {entries.map((entry) => (
-        <Accordion.Item key={entry.equipmentTypeId} value={entry.equipmentTypeId}>
+        <Accordion.Item key={entry.key} value={entry.key}>
           <Accordion.Control>
             Úvodní text tohoto protokolu – {entry.typeName}
             {entry.custom && (
@@ -204,14 +204,14 @@ function IntroField({
   editable,
 }: {
   inspectionId: string;
-  entry: { equipmentTypeId: string; typeName: string; text: string; custom: boolean };
+  entry: { key: string; typeName: string; text: string; custom: boolean };
   editable: boolean;
 }) {
   const [text, setText] = useState(entry.text);
   const save = useSaveProtocolIntro(inspectionId);
   const store = (value: string | null) =>
     save.mutate(
-      { equipmentTypeId: entry.equipmentTypeId, text: value },
+      { key: entry.key, text: value },
       {
         onSuccess: () => notifySaved(value === null ? 'Vrácen text typu' : 'Text protokolu uložen'),
         onError: notifyError,

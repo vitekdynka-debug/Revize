@@ -49,3 +49,6 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
   (`inspection.protocol_intros`, `{typeId: text}`, `PUT /inspections/:id/protocol-intros/:typeId`,
   null = zpět text typu; jen otevřená kontrola, v historii změn). Uložený text může obsahovat
   značky, vyplní se při tisku.
+- Protokol s více typy má **jeden společný úvod** (`combinedIntroTemplate`: typy s počty,
+  pracoviště všech typů, fotka nálepky, pokud ji má úvod některého typu); upravený se ukládá pod
+  klíčem `all`. Protokol jednoho typu má úvod toho typu (klíč = id typu).

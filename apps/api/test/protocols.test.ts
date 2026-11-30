@@ -207,6 +207,32 @@ describe('organization settings and protocol', () => {
     // The texts of all chosen categories.
     expect(both).toContain('<h3>Žebříky a schůdky</h3>');
     expect(both).toContain('<h3>Regály</h3>');
+    // One common introduction for several types, not one per type below each other.
+    expect(both.match(/<div class="intro">/g)).toHaveLength(1);
+    expect(both).toContain('byla provedena kontrola technického vybavení:');
+    expect(both).toMatch(/<li>Regál – \d+ ks<\/li>/);
+    const intros = (
+      await api(
+        'GET',
+        `/api/inspections/${id}/protocol-intros?equipmentTypeIds=${ladderTypeId},${rack}`,
+      )
+    ).json<{ key: string }[]>();
+    expect(intros.map((i) => i.key)).toEqual(['all']);
+    await api('PUT', `/api/inspections/${id}/protocol-intros/all`, {
+      text: 'Kontrola regálů a žebříků v Hale C1.',
+    });
+    const edited = (
+      await api(
+        'GET',
+        `/api/inspections/${id}/protocol.html?equipmentTypeIds=${ladderTypeId},${rack}`,
+      )
+    ).body;
+    expect(edited).toContain('Kontrola regálů a žebříků v Hale C1.');
+    // The protocol of one type keeps that type's introduction.
+    const ladderHtml = (
+      await api('GET', `/api/inspections/${id}/protocol.html?equipmentTypeIds=${ladderTypeId}`)
+    ).body;
+    expect(ladderHtml).toContain('kontrola přenosných žebříků');
     const ladderOnly = await api(
       'GET',
       `/api/inspections/${id}/protocol.pdf?equipmentTypeIds=${ladderTypeId}`,
@@ -570,10 +596,10 @@ describe('only defective equipment in the protocol', () => {
 
     // The introduction can be edited for this protocol only; the type keeps its text.
     const intros = (await api('GET', `/api/inspections/${id}/protocol-intros`)).json<
-      { equipmentTypeId: string; text: string; custom: boolean }[]
+      { key: string; text: string; custom: boolean }[]
     >();
     expect(intros).toHaveLength(1);
-    expect(intros[0]).toMatchObject({ equipmentTypeId: ladderTypeId, custom: false });
+    expect(intros[0]).toMatchObject({ key: ladderTypeId, custom: false });
     expect(intros[0]!.text).toContain('Celkem bylo zkontrolováno 199 žebříků.');
     const edited = await api('PUT', `/api/inspections/${id}/protocol-intros/${ladderTypeId}`, {
       text: 'Zkontrolována pracoviště v Hale C1: {{pocet_zkontrolovanych}} ks.',

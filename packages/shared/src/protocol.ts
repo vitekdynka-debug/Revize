@@ -197,6 +197,11 @@ export interface ProtocolData {
   sections: ProtocolSection[];
   /** data: URLs of photos of the inspection as a whole. */
   overviewPhotos: string[];
+  /**
+   * The introduction after the table with the dates: the type's (one type) or one common text
+   * (several types, `combinedIntroTemplate`), filled in. Missing = the sections' intros.
+   */
+  intro?: string;
   /** data: URLs of the label (sticker) photos, printed at `{{foto_nalepky}}` in the texts. */
   labelPhotos?: string[];
   /**
@@ -565,9 +570,41 @@ function warningHeight(data: ProtocolData): number {
 }
 
 /** Introductions of the types in the protocol, each once (after the table with the dates). */
-export const protocolIntros = (data: ProtocolData) => [
-  ...new Set(data.sections.map((s) => (s.intro ?? '').trim()).filter(Boolean)),
-];
+export const protocolIntros = (data: ProtocolData): string[] =>
+  data.intro !== undefined
+    ? data.intro.trim()
+      ? [data.intro]
+      : []
+    : [...new Set(data.sections.map((s) => (s.intro ?? '').trim()).filter(Boolean))];
+
+/** Key of the introduction of a protocol with several types (`inspection.protocol_intros`). */
+export const ALL_TYPES_INTRO_KEY = 'all';
+
+/**
+ * One introduction for a protocol of several types (not one per type below each other): the
+ * types with their counts, the halls of all of them, the label photo once.
+ */
+export function combinedIntroTemplate(
+  types: readonly { name: string; count: number }[],
+  withLabel: boolean,
+): string {
+  return [
+    'Dne {{datum_kontroly}} byla provedena kontrola technického vybavení:',
+    ...types.map((t) => `• ${t.name} – ${t.count} ks`),
+    '',
+    'Byla zkontrolována pracoviště:',
+    '{{pracoviste}}',
+    '',
+    'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} kusů technického vybavení.',
+    ...(withLabel
+      ? [
+          'Zkontrolované kusy byly označeny nálepkou s vyznačením data příští kontroly a nosnosti:',
+          '',
+          LABEL_PHOTO_PLACEHOLDER,
+        ]
+      : []),
+  ].join('\n');
+}
 
 /** Texts of the types in the protocol, each once (all racks share one text). */
 export const protocolTexts = (data: ProtocolData) => [

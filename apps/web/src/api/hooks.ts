@@ -1011,9 +1011,9 @@ export const useProtocolIntros = (
 /** Saves the introduction of one type for this inspection only (null = the type's text). */
 export function useSaveProtocolIntro(inspectionId: string) {
   const client = useQueryClient();
-  return useMutation<void, ApiRequestError, { equipmentTypeId: string; text: string | null }>({
-    mutationFn: ({ equipmentTypeId, text }) =>
-      api.put(`/inspections/${inspectionId}/protocol-intros/${equipmentTypeId}`, { text }),
+  return useMutation<void, ApiRequestError, { key: string; text: string | null }>({
+    mutationFn: ({ key, text }) =>
+      api.put(`/inspections/${inspectionId}/protocol-intros/${key}`, { text }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['protocol-intros', inspectionId] });
       void client.invalidateQueries({ queryKey: ['protocol', inspectionId] });

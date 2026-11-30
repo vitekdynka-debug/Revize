@@ -190,7 +190,9 @@ export const checkedCountSchema = z.object({
 export const protocolIntroSchema = z.object({ text: z.string().max(20_000).nullable() });
 /** `GET /inspections/:id/protocol-intros`: the introductions as this protocol prints them. */
 export const protocolIntroEntrySchema = z.object({
-  equipmentTypeId: idSchema,
+  /** The equipment type (protocol of one type) or `all` (one text for several types). */
+  key: z.string(),
+  /** "Regál", or "všechny typy" for the common text. */
   typeName: z.string(),
   /** The edited text (placeholders still filled when printed) or the type's text, filled in. */
   text: z.string(),

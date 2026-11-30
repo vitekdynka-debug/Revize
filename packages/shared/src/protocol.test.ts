@@ -9,6 +9,7 @@ import {
   inspectionIntervalOf,
   nextInspectionDateOf,
   placeOf,
+  combinedIntroTemplate,
   defectsOnlyNotes,
   appendixTitle,
   parseProtocolText,
@@ -254,6 +255,31 @@ describe('label photo and only defective equipment', () => {
     expect(defectsOnlyNotes({ defectsOnly: false, sections })).toEqual([]);
     expect(appendixTitle({ defectsOnly: true })).toBe(
       'Příloha 1 – tabulka kontrolovaného vybavení, které vykazovalo závady',
+    );
+  });
+});
+
+describe('combinedIntroTemplate', () => {
+  it('lists the types with counts once, the label photo only when wanted', () => {
+    const text = combinedIntroTemplate(
+      [
+        { name: 'Regál', count: 12 },
+        { name: 'Žebřík', count: 5 },
+      ],
+      true,
+    );
+    const blocks = parseProtocolText(text);
+    // {{pracoviste}} becomes a list only once filled in.
+    expect(blocks.map((b) => b.kind)).toEqual(['p', 'ul', 'p', 'p', 'img']);
+    expect(blocks[1]).toEqual({
+      kind: 'ul',
+      items: [
+        { text: 'Regál – 12 ks', sub: [] },
+        { text: 'Žebřík – 5 ks', sub: [] },
+      ],
+    });
+    expect(combinedIntroTemplate([{ name: 'Regál', count: 1 }], false)).not.toContain(
+      'foto_nalepky',
     );
   });
 });
