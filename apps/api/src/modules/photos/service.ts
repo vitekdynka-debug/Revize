@@ -65,6 +65,7 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
       hasThumbnail: row.thumbnailKey !== null,
       takenAt: row.takenAt?.toISOString() ?? null,
       caption: row.caption,
+      purpose: row.purpose === 'label' ? 'label' : null,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -182,6 +183,7 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
               sha256: createHash('sha256').update(stored).digest('hex'),
               takenAt: fields.takenAt ? new Date(fields.takenAt) : null,
               caption: fields.caption || null,
+              purpose: fields.purpose ?? null,
               createdBy: auth.userId,
             })
             .returning();
@@ -262,6 +264,30 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
           entityId: id,
           before: found.photo,
           after: moved,
+        });
+        return toDto(await getJoined(tx, auth, id));
+      });
+    },
+
+    /** A photo of the inspection becomes its label photo (`{{foto_nalepky}}`) or not (audited). */
+    async setPurpose(auth: AuthContext, id: string, purpose: 'label' | null): Promise<Photo> {
+      return db.transaction(async (tx) => {
+        const found = await getJoined(tx, auth, id);
+        if (!found.photo.inspectionId) {
+          throw conflict('photo_not_inspection', 'Nálepkou může být jen celková fotka kontroly.');
+        }
+        const row = await lockInspection(tx, auth, found.photo.inspectionId);
+        if (row.status === 'closed') throw inspectionClosed();
+        if ((found.photo.purpose ?? null) === purpose) return toDto(found);
+        await tx.update(photo).set({ purpose }).where(eq(photo.id, id));
+        await recordAudit(tx, {
+          organizationId: auth.organizationId,
+          actorUserId: auth.userId,
+          action: 'photo.purpose',
+          entityType: 'photo',
+          entityId: id,
+          before: { purpose: found.photo.purpose },
+          after: { purpose },
         });
         return toDto(await getJoined(tx, auth, id));
       });

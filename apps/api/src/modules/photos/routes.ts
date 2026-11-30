@@ -4,6 +4,7 @@ import {
   idSchema,
   listPhotosQuerySchema,
   movePhotoSchema,
+  photoPurposeSchema,
   photoSchema,
   serverStatusSchema,
   uploadPhotoFieldsSchema,
@@ -118,6 +119,20 @@ export const photosRoutes: FastifyPluginAsyncZod<{ photos: PhotosService }> = as
       },
     },
     (req) => photos.move(authOf(req), req.params.id, req.body),
+  );
+  app.put(
+    '/photos/:id/purpose',
+    {
+      preHandler: perform,
+      schema: {
+        tags,
+        summary: 'Celková fotka kontroly jako fotka nálepky (do protokolu), nebo ne',
+        params,
+        body: photoPurposeSchema,
+        response: { 200: photoSchema, ...errors },
+      },
+    },
+    (req) => photos.setPurpose(authOf(req), req.params.id, req.body.purpose),
   );
   app.get(
     '/server-status',

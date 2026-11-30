@@ -291,6 +291,11 @@ export const inspection = pgTable(
     closedBy: uuid('closed_by').references(() => appUser.id),
     reopenedCount: integer('reopened_count').notNull().default(0),
     note: text('note'),
+    /**
+     * How many pieces were checked per equipment type (`{typeId: count}`), entered when only
+     * defective equipment is recorded; missing = the number of items with a result.
+     */
+    checkedCounts: jsonb('checked_counts').$type<Record<string, number>>().notNull().default({}),
     ...timestamps,
     ...version,
   },
@@ -406,6 +411,8 @@ export const photo = pgTable(
     sha256: text('sha256').notNull(),
     takenAt: timestamp('taken_at', { withTimezone: true }),
     caption: text('caption'),
+    /** `label`: photo of the inspection label (sticker) printed at `{{foto_nalepky}}`. */
+    purpose: text('purpose'),
     createdBy: uuid('created_by').references(() => appUser.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

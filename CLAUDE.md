@@ -174,4 +174,9 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
   One web container (ADR-0023 addendum): `build:demo` first builds a PGlite snapshot of the
   showcase (`apps/api/scripts/showcase-snapshot.ts` → `apps/web/demo-data/`, gitignored) that the
   demo loads with `loadDataDir`; the demo outbox uses its own IndexedDB (`revize-field-demo`).
+- Defects-only protocol (ADR-0024): `inspection.checked_counts` per type (field through the outbox
+  kind `checked-count`, office `useSaveCheckedCount`), `photo.purpose = 'label'` (label strip in
+  the field, office toggle), placeholders `{{pocet_zkontrolovanych}}`, `{{pracoviste}}`,
+  `{{foto_nalepky}}` (own line, `img` text block); protocol `?items=defects` lists only
+  defective items with `defectsOnlyNotes`; `?unchecked=hide`; appendix column widths from content.
 - Next: M1 decision PWA vs Capacitor.

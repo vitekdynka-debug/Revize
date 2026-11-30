@@ -68,7 +68,8 @@ test('demo field mode: a technician records results and photos in the browser', 
   // An inspection photo goes through the canvas thumbnail and the PGlite file table.
   await page.getByRole('button', { name: 'Fotky kontroly' }).click();
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Vyfotit' }).click();
+  // The first strip: photos of the inspection as a whole (the second one is the label photo).
+  await page.getByRole('button', { name: 'Vyfotit' }).first().click();
   await (await chooser).setFiles('e2e/.generated/defect.jpg');
   await page
     .getByRole('dialog', { name: 'Upravit fotku' })

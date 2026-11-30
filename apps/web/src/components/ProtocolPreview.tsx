@@ -36,6 +36,7 @@ function loadColumns(): string[] {
 const SHORTEST_KEY = 'revize.protocol.shortest';
 const OVERVIEW_KEY = 'revize.protocol.hideOverview';
 const UNCHECKED_KEY = 'revize.protocol.hideUnchecked';
+const DEFECTS_ONLY_KEY = 'revize.protocol.defectsOnly';
 
 function loadFlag(key: string): boolean {
   try {
@@ -182,6 +183,7 @@ export function ProtocolPreview({
   // The inspection's own photos (Fotodokumentace) are sometimes only for the office.
   const [hideOverview, setHideOverview] = useState(() => loadFlag(OVERVIEW_KEY));
   const [hideUnchecked, setHideUnchecked] = useState(() => loadFlag(UNCHECKED_KEY));
+  const [defectsOnly, setDefectsOnly] = useState(() => loadFlag(DEFECTS_ONLY_KEY));
   // The choice of red / yellow defects only applies to types with risk levels (racks).
   const hasRiskLevels = types.some(
     (t) => (!typeIds.length || typeIds.includes(t.id)) && t.riskLevels,
@@ -197,6 +199,7 @@ export function ProtocolPreview({
     shortest,
     hideOverview,
     hideUnchecked,
+    defectsOnly,
   );
   const frame = useRef<HTMLIFrameElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -212,6 +215,7 @@ export function ProtocolPreview({
         size: shortest ? 'shortest' : undefined,
         overview: hideOverview ? 'hide' : undefined,
         unchecked: hideUnchecked ? 'hide' : undefined,
+        items: defectsOnly ? 'defects' : undefined,
         ...query,
       })}`,
       name,
@@ -328,6 +332,15 @@ export function ProtocolPreview({
             onChange={(e) => {
               setShortest(e.currentTarget.checked);
               saveShortest(e.currentTarget.checked);
+            }}
+          />
+          <Switch
+            label="Jen vybavení se závadou"
+            description="Pro firmy, které evidují jen závadné kusy: tabulky jen se závadami a věta, kolik kusů bylo zkontrolováno celkem (zadáte u kontroly)."
+            checked={defectsOnly}
+            onChange={(e) => {
+              setDefectsOnly(e.currentTarget.checked);
+              saveFlag(DEFECTS_ONLY_KEY, e.currentTarget.checked);
             }}
           />
           <Switch

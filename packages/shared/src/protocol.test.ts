@@ -9,6 +9,9 @@ import {
   inspectionIntervalOf,
   nextInspectionDateOf,
   placeOf,
+  defectsOnlyNotes,
+  appendixTitle,
+  parseProtocolText,
   protocolItemTitle,
   protocolPageHeader,
   protocolTextHtml,
@@ -229,5 +232,28 @@ describe('protocolItemTitle', () => {
         typeLabel: 'Ruční vozík na deskový materiál',
       }),
     ).toBe('Ruční vozík na deskový materiál');
+  });
+});
+
+describe('label photo and only defective equipment', () => {
+  it('puts the label photos where {{foto_nalepky}} stands on its own line', () => {
+    const text = 'Označeno nálepkou:\n\n{{foto_nalepky}}\n\nOstatní neoznačeno.';
+    expect(parseProtocolText(text).map((b) => b.kind)).toEqual(['p', 'img', 'p']);
+    expect(protocolTextHtml(text, ['data:image/jpeg;base64,AA'])).toContain(
+      '<div class="label-photos"><img src="data:image/jpeg;base64,AA"',
+    );
+    // No label photo: nothing is printed in its place.
+    expect(protocolTextHtml(text)).not.toContain('label-photos');
+  });
+
+  it('says how many pieces were checked and that only defects are listed', () => {
+    const sections = [{ typeName: 'Ruční vozík', text: '', items: [], checkedCount: 199 }];
+    expect(defectsOnlyNotes({ defectsOnly: true, sections })).toEqual([
+      'Ruční vozík – zkontrolováno celkem 199 ks, v protokolu je uvedeno jen vybavení se závadou (0 ks).',
+    ]);
+    expect(defectsOnlyNotes({ defectsOnly: false, sections })).toEqual([]);
+    expect(appendixTitle({ defectsOnly: true })).toBe(
+      'Příloha 1 – tabulka kontrolovaného vybavení, které vykazovalo závady',
+    );
   });
 });

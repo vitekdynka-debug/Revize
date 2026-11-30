@@ -1,5 +1,6 @@
 import {
   apiErrorSchema,
+  checkedCountSchema,
   closeInspectionSchema,
   closePreviewSchema,
   idSchema,
@@ -111,6 +112,26 @@ export const inspectionsRoutes: FastifyPluginAsyncZod<{ inspections: Inspections
       },
     },
     (req) => inspections.recordResult(authOf(req), req.params.id, req.params.itemId, req.body),
+  );
+  app.put(
+    '/inspections/:id/checked-counts/:equipmentTypeId',
+    {
+      preHandler: perform,
+      schema: {
+        tags,
+        summary: 'Kolik kusů typu bylo zkontrolováno (když se eviduje jen vybavení se závadou)',
+        params: z.object({ id: idSchema, equipmentTypeId: idSchema }),
+        body: checkedCountSchema,
+        response: { 200: inspectionSchema, ...errors },
+      },
+    },
+    (req) =>
+      inspections.setCheckedCount(
+        authOf(req),
+        req.params.id,
+        req.params.equipmentTypeId,
+        req.body.count,
+      ),
   );
   app.put(
     '/inspections/:id/results/:itemId/photos-in-protocol',

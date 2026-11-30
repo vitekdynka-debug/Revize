@@ -470,3 +470,103 @@ describe('organization settings and protocol', () => {
     expect(final).not.toContain('PŘEDBĚŽNÝ PROTOKOL');
   }, 60_000);
 });
+
+describe('only defective equipment in the protocol', () => {
+  it('counts the checked pieces, lists only defects and prints the label photo', async () => {
+    const { id, items } = await inspectionWithResults();
+    const numbers = (await api('GET', `/api/inspections/${id}/items`)).json<
+      { id: string; itemNumber: string | null }[]
+    >();
+    const okNumber = numbers.find((i) => i.id === items[0]!.id)!.itemNumber!;
+    const ladder = (await api('GET', `/api/equipment-types/${ladderTypeId}`)).json<{
+      version: number;
+    }>();
+    const text =
+      'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} žebříků.\n\nPracoviště:\n{{pracoviste}}\n\n{{foto_nalepky}}';
+    expect(
+      (
+        await api('PATCH', `/api/equipment-types/${ladderTypeId}`, {
+          protocolTemplate: text,
+          version: ladder.version,
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    // The total is entered per type (the technician may too); null goes back to counting.
+    const counted = await api('PUT', `/api/inspections/${id}/checked-counts/${ladderTypeId}`, {
+      count: 199,
+    });
+    expect(counted.statusCode, counted.body).toBe(200);
+    expect(counted.json().checkedCounts).toEqual({ [ladderTypeId]: 199 });
+    expect(
+      (
+        await api(
+          'PUT',
+          `/api/inspections/${id}/checked-counts/${ladderTypeId}`,
+          { count: 199 },
+          technik,
+        )
+      ).statusCode,
+    ).toBe(200);
+
+    // A label photo (uploaded as such) and an overview photo turned into one and back.
+    const jpeg = await sharp({
+      create: { width: 400, height: 300, channels: 3, background: '#0a0' },
+    })
+      .jpeg()
+      .toBuffer();
+    const label = await upload(
+      `/api/photos/${newId()}`,
+      { owner: 'inspection', inspectionId: id, purpose: 'label' },
+      jpeg,
+      'image/jpeg',
+    );
+    expect(label.statusCode, label.body).toBe(201);
+    expect(label.json().purpose).toBe('label');
+    const overviewId = newId();
+    await upload(
+      `/api/photos/${overviewId}`,
+      { owner: 'inspection', inspectionId: id },
+      jpeg,
+      'image/jpeg',
+    );
+    const toggled = await api('PUT', `/api/photos/${overviewId}/purpose`, { purpose: 'label' });
+    expect(toggled.json().purpose).toBe('label');
+    await api('PUT', `/api/photos/${overviewId}/purpose`, { purpose: null });
+
+    const list = '&appendix=always&columns=itemNumber,note';
+    const all = (await api('GET', `/api/inspections/${id}/protocol.html?items=all${list}`)).body;
+    expect(all).toContain(`<td>${okNumber}</td>`);
+    expect(all).toContain('Celkem bylo zkontrolováno 199 žebříků.');
+    // The halls of the checked items as a list.
+    expect(all).toMatch(/<p>Pracoviště:<\/p><ul><li>[^<]+<\/li>/);
+    // One label photo in the texts; the other inspection photo stays in Fotodokumentace.
+    expect(all.match(/<div class="label-photos"><img/g)).toHaveLength(1);
+
+    const defects = (await api('GET', `/api/inspections/${id}/protocol.html?items=defects${list}`))
+      .body;
+    expect(defects).not.toContain(`<td>${okNumber}</td>`);
+    expect(defects).toContain('Vybavení se závadou viz Příloha 1');
+    // With only the defects, the table fits on page 1.
+    const inline = (await api('GET', `/api/inspections/${id}/protocol.html?items=defects`)).body;
+    expect(inline).toContain('Technické vybavení se závadou – Žebřík');
+    expect(defects).toContain(
+      'Žebřík – zkontrolováno celkem 199 ks, v protokolu je uvedeno jen vybavení se závadou (1 ks).',
+    );
+    expect(defects).toContain(
+      'Příloha 1 – tabulka kontrolovaného vybavení, které vykazovalo závady',
+    );
+    const docx = await api('GET', `/api/inspections/${id}/protocol.docx?items=defects`);
+    const xml = strFromU8(unzipSync(new Uint8Array(docx.rawPayload))['word/document.xml']!);
+    expect(xml).toContain('zkontrolováno celkem 199 ks');
+    expect(xml).toContain('<w:drawing>');
+
+    // Closed: the count cannot change any more.
+    await api('POST', `/api/inspections/${id}/close`, {});
+    expect(
+      errorCode(
+        await api('PUT', `/api/inspections/${id}/checked-counts/${ladderTypeId}`, { count: 5 }),
+      ),
+    ).toBe('inspection_closed');
+  }, 60_000);
+});

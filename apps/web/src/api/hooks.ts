@@ -722,6 +722,8 @@ export interface PhotoUpload {
   itemId?: string;
   inspectionId?: string;
   takenAt?: string;
+  /** Photos of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`). */
+  purpose?: 'label';
 }
 
 const PHOTO_LABELS: Record<PhotoOwner, string> = {
@@ -757,10 +759,73 @@ export function useUploadPhoto() {
           itemId: fields.itemId ?? null,
           inspectionId: fields.inspectionId ?? null,
           draft: false,
+          ...(fields.purpose ? { purpose: fields.purpose } : {}),
           createdAt: new Date().toISOString(),
         },
       );
     },
+  });
+}
+
+/**
+ * How many pieces of a type were checked (where only defective equipment is recorded). Goes
+ * through the outbox like every field write; null = count the items with a result.
+ */
+export function useSetCheckedCount(inspectionId: string) {
+  return useMutation<void, Error, { equipmentTypeId: string; count: number | null }>({
+    mutationFn: async ({ equipmentTypeId, count }) => {
+      await enqueue({
+        id: newId(),
+        kind: 'checked-count',
+        method: 'PUT',
+        path: `/inspections/${inspectionId}/checked-counts/${equipmentTypeId}`,
+        body: { count },
+        group: `inspection:${inspectionId}`,
+        preview: { equipmentTypeId, count },
+        label: 'Počet zkontrolovaných kusů',
+        inspectionId,
+        itemId: null,
+      });
+    },
+  });
+}
+
+/** Checked counts of an inspection with the ones still on the device on top. */
+export function useCheckedCounts(inspection: Inspection | undefined): Record<string, number> {
+  const outbox = useOutbox();
+  const counts = { ...(inspection?.checkedCounts ?? {}) };
+  for (const c of outbox) {
+    if (c.kind !== 'checked-count' || c.inspectionId !== inspection?.id) continue;
+    const { equipmentTypeId, count } = c.preview as {
+      equipmentTypeId: string;
+      count: number | null;
+    };
+    if (count === null) delete counts[equipmentTypeId];
+    else counts[equipmentTypeId] = count;
+  }
+  return counts;
+}
+
+/** Office: how many pieces of a type were checked (straight to the server). */
+export function useSaveCheckedCount(inspectionId: string) {
+  const client = useQueryClient();
+  return useMutation<
+    Inspection,
+    ApiRequestError,
+    { equipmentTypeId: string; count: number | null }
+  >({
+    mutationFn: ({ equipmentTypeId, count }) =>
+      api.put(`/inspections/${inspectionId}/checked-counts/${equipmentTypeId}`, { count }),
+    onSuccess: (saved) => client.setQueryData(['inspections', inspectionId], saved),
+  });
+}
+
+/** Office: a photo of the inspection becomes its label photo, or not. */
+export function useSetPhotoPurpose() {
+  const client = useQueryClient();
+  return useMutation<Photo, ApiRequestError, { id: string; purpose: 'label' | null }>({
+    mutationFn: ({ id, purpose }) => api.put(`/photos/${id}/purpose`, { purpose }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['photos'] }),
   });
 }
 
@@ -889,6 +954,8 @@ export const useProtocolHtml = (
   hideOverview = false,
   /** The tables without the items that were not checked. */
   hideUnchecked = false,
+  /** Only defective equipment in the tables, with the count of checked pieces. */
+  defectsOnly = false,
 ) =>
   useQuery<string, ApiRequestError>({
     queryKey: [
@@ -901,6 +968,7 @@ export const useProtocolHtml = (
       shortest,
       hideOverview,
       hideUnchecked,
+      defectsOnly,
     ],
     queryFn: async () =>
       (
@@ -913,6 +981,7 @@ export const useProtocolHtml = (
             size: shortest ? 'shortest' : undefined,
             overview: hideOverview ? 'hide' : undefined,
             unchecked: hideUnchecked ? 'hide' : undefined,
+            items: defectsOnly ? 'defects' : undefined,
           })}`,
         )
       ).text(),

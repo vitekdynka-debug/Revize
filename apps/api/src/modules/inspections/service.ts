@@ -241,6 +241,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
       nextInspectionDate: row.nextInspectionDate,
       status: row.status as Inspection['status'],
       note: row.note,
+      checkedCounts: row.checkedCounts,
       progress: progress.get(row.id) ?? { total: 0, checked: 0, ok: 0, defect: 0, outOfService: 0 },
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -827,6 +828,41 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
         await audit(tx, auth, 'inspection.reopen', 'inspection', id, row, opened, reason);
       });
       return get(db, auth, id);
+    },
+
+    /**
+     * How many pieces of a type were checked (field or office), for companies that record only
+     * defective equipment; null = count the items with a result. Same value twice changes nothing.
+     */
+    async setCheckedCount(
+      auth: AuthContext,
+      inspectionId: string,
+      equipmentTypeId: string,
+      count: number | null,
+    ): Promise<Inspection> {
+      await db.transaction(async (tx) => {
+        const row = await lockInspection(tx, auth, inspectionId);
+        if (row.status === 'closed') throw inspectionClosed();
+        const before = row.checkedCounts[equipmentTypeId] ?? null;
+        if (before === count) return;
+        const checkedCounts = { ...row.checkedCounts };
+        if (count === null) delete checkedCounts[equipmentTypeId];
+        else checkedCounts[equipmentTypeId] = count;
+        await tx
+          .update(inspection)
+          .set({ checkedCounts, version: row.version + 1, updatedAt: new Date() })
+          .where(eq(inspection.id, inspectionId));
+        await audit(
+          tx,
+          auth,
+          'inspection.checked_count',
+          'inspection',
+          inspectionId,
+          { equipmentTypeId, count: before },
+          { equipmentTypeId, count },
+        );
+      });
+      return get(db, auth, inspectionId);
     },
 
     /** Office: print the defect photos of one result in the protocol or not (audited). */

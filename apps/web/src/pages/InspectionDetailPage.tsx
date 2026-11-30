@@ -54,6 +54,7 @@ import {
 import { ExportMenu } from '../components/ExportMenu.js';
 import { InspectionItemDrawer } from '../components/InspectionItemDrawer.js';
 import { AnchorLink, ButtonLink } from '../components/links.js';
+import { InspectionPhotosSection } from '../components/InspectionPhotosSection.js';
 import { ProtocolPreview } from '../components/ProtocolPreview.js';
 import { formatDate, formatDateTime } from '../lib/format.js';
 import { notifyError, notifySaved } from '../lib/notify.js';
@@ -372,6 +373,12 @@ export function InspectionDetailPage() {
         ))}
       </SimpleGrid>
       {data.note && <Alert color="gray">{data.note}</Alert>}
+      <InspectionPhotosSection
+        inspection={data}
+        items={all}
+        types={types.data ?? []}
+        editable={open && can('inspection.perform')}
+      />
 
       <Group gap="sm" align="flex-end" data-testid="inspection-filters">
         <Select

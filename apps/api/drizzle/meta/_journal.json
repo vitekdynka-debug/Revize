@@ -148,6 +148,13 @@
       "when": 1795598417121,
       "tag": "0020_form_issue_date",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796041013148,
+      "tag": "0021_checked_counts_label_photo",
+      "breakpoints": true
     }
   ]
 }

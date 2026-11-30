@@ -134,6 +134,11 @@ v auditu.
 ## Fotky kontroly a ukončení
 
 - **Fotky kontroly:** celkové fotky (hala, přístup, situace), které nepatří k žádnému artiklu.
+- **Fotka nálepky:** ve stejném panelu zvlášť – nálepka s nosností a datem příští kontroly,
+  vloží se do protokolu.
+- **Zkontrolováno celkem:** tamtéž u každého typu vybavení počet kusů, které jste zkontrolovali,
+  i když nejsou v evidenci (firmy, které evidují jen kusy se závadou). Uloží se v zařízení
+  a odešle jako ostatní výsledky. Prázdné = počet zkontrolovaných artiklů.
 - **Ukončit práci** ukáže souhrn a vrátí vás na úvodní stránku.
   - Výsledky se ukládají průběžně, takže nic dalšího ukládat nemusíte.
   - Kontrola zůstává otevřená. Uzavření, protokol a exporty dělá kancelář (M7).

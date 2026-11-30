@@ -1,6 +1,9 @@
 import {
-  APPENDIX_REFERENCE,
-  APPENDIX_TITLE,
+  LABEL_PHOTO_HEIGHT,
+  appendixReference,
+  appendixTitle,
+  defectsOnlyNotes,
+  sectionTableTitle,
   photoBox,
   PROTOCOL_STATEMENTS,
   companyLine,
@@ -310,14 +313,14 @@ function itemRow(i: ProtocolItem) {
   });
 }
 
-function itemsTable(typeName: string, items: ProtocolItem[]) {
+function itemsTable(title: string, items: ProtocolItem[]) {
   const widths = [mm(19), CONTENT_WIDTH - mm(19 + 11 + 11 + 70), mm(11), mm(11), mm(70)];
   const head = (text: string[], span?: number) =>
     cell(lines(text, { bold: true }), { grey: true, span });
   return table(widths, [
     new TableRow({
       tableHeader: true,
-      children: [head([`Kontrolované technické vybavení – ${typeName}`], 5)],
+      children: [head([title], 5)],
     }),
     new TableRow({
       tableHeader: true,
@@ -332,8 +335,16 @@ function itemsTable(typeName: string, items: ProtocolItem[]) {
   ]);
 }
 
-function protocolText(text: string): Paragraph[] {
+function protocolText(text: string, labelPhotos: readonly string[] = []): Paragraph[] {
   return parseProtocolText(text).flatMap((block) => {
+    if (block.kind === 'img') {
+      const runs = labelPhotos
+        .map((src) => imageRun(src, LABEL_PHOTO_HEIGHT * (4 / 3), LABEL_PHOTO_HEIGHT))
+        .filter((r): r is ImageRun => r !== null);
+      return runs.length
+        ? [new Paragraph({ spacing: { before: mm(1), after: mm(2) }, children: runs })]
+        : [];
+    }
     if (block.kind === 'h')
       return [
         new Paragraph({ spacing: { before: mm(2) }, children: [run(block.text, { bold: true })] }),
@@ -417,17 +428,21 @@ export async function renderProtocolDocx(
         ]),
     heading('Protokol o kontrole technického vybavení'),
     infoTable(data),
+    ...defectsOnlyNotes(data).map(
+      (note) =>
+        new Paragraph({ spacing: { before: mm(2) }, children: [run(note, { bold: true })] }),
+    ),
     ...(layout.useAppendix
       ? [
           new Paragraph({
             spacing: { before: mm(6), after: mm(6) },
-            children: [run(APPENDIX_REFERENCE, { bold: true })],
+            children: [run(appendixReference(data), { bold: true })],
           }),
         ]
       : [
           ...data.sections.flatMap((s) => [
             new Paragraph({ children: [] }),
-            itemsTable(s.typeName, s.items),
+            itemsTable(sectionTableTitle(data, s.typeName), s.items),
           ]),
           lines(['*nehodící se škrtněte'], { size: 8 }),
         ]),
@@ -458,7 +473,10 @@ export async function renderProtocolDocx(
     ),
     ...(c.footer ? protocolText(c.footer) : []),
     ...(texts.length
-      ? [heading('Pokyny k provádění kontrol'), ...texts.flatMap(protocolText)]
+      ? [
+          heading('Pokyny k provádění kontrol'),
+          ...texts.flatMap((t) => protocolText(t, data.labelPhotos)),
+        ]
       : []),
   ];
   // Defects by severity, then workplace, in newspaper columns (their own continuous section,
@@ -524,7 +542,7 @@ export async function renderProtocolDocx(
       Math.floor((w / APPENDIX_WIDTH) * LANDSCAPE_WIDTH),
     );
     appendix.push(
-      heading(APPENDIX_TITLE, { size: 13 }),
+      heading(appendixTitle(data), { size: 13 }),
       table(widths, [
         new TableRow({
           tableHeader: true,

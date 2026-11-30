@@ -32,6 +32,7 @@ import {
   progressOf,
   severityOf,
   type EquipmentType,
+  type Inspection,
   type InspectionItem,
   type InspectionResult,
   type Photo,
@@ -57,11 +58,14 @@ import {
   useUpdateFieldItem,
   useCreateFieldLocation,
   useInspectionItems,
+  useCheckedCounts,
   useOutbox,
   usePendingPhotos,
   usePhotos,
+  useSetCheckedCount,
   useUploadPhoto,
 } from '../api/hooks.js';
+import { CheckedCounts } from '../components/CheckedCounts.js';
 import { ItemForm } from '../components/ItemForm.js';
 import { ButtonLink } from '../components/links.js';
 import { notifyError, notifySaved } from '../lib/notify.js';
@@ -182,13 +186,38 @@ function ItemRow({
   );
 }
 
-function InspectionPhotos({ inspectionId, readOnly }: { inspectionId: string; readOnly: boolean }) {
+function InspectionPhotos({
+  inspectionId,
+  readOnly,
+  inspection,
+  items,
+  types,
+}: {
+  inspectionId: string;
+  readOnly: boolean;
+  inspection: Inspection | undefined;
+  items: InspectionItem[];
+  types: EquipmentType[];
+}) {
   const photos = usePhotos({ inspectionId });
-  const local = useLocalPhotos(usePendingPhotos({ owner: 'inspection', inspectionId }));
+  const pending = usePendingPhotos({ owner: 'inspection', inspectionId });
+  const pendingOverview = useMemo(() => pending.filter((p) => !p.purpose), [pending]);
+  const pendingLabel = useMemo(() => pending.filter((p) => p.purpose === 'label'), [pending]);
+  const local = useLocalPhotos(pendingOverview);
+  const localLabel = useLocalPhotos(pendingLabel);
   const upload = useUploadPhoto();
   const remove = useDeletePhoto();
   const photoEditor = usePhotoEditor();
-  const add = async () => {
+  const counts = useCheckedCounts(inspection);
+  const setCount = useSetCheckedCount(inspectionId);
+  const countTypes = types
+    .filter((t) => items.some((i) => i.equipmentTypeId === t.id))
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      checked: items.filter((i) => i.equipmentTypeId === t.id && i.result).length,
+    }));
+  const add = async (purpose?: 'label') => {
     const file = await pickPhoto();
     if (!file) return;
     const edit = await photoEditor.edit(file);
@@ -200,29 +229,52 @@ function InspectionPhotos({ inspectionId, readOnly }: { inspectionId: string; re
         owner: 'inspection',
         inspectionId,
         takenAt: new Date().toISOString(),
+        ...(purpose ? { purpose } : {}),
       });
     } catch (error) {
       notifyError(error);
     }
   };
+  const onDelete = (p: Photo) => {
+    if (window.confirm('Smazat fotku?')) remove.mutate({ id: p.id }, { onError: notifyError });
+  };
   return (
-    <>
+    <Stack gap="xl">
       {photoEditor.editor}
       <PhotoStrip
         title="Celkové fotky kontroly"
         description="Hala, přístup, situace – nepatří k žádnému artiklu."
-        photos={photos.data ?? []}
+        photos={(photos.data ?? []).filter((p) => p.purpose !== 'label')}
         local={local}
         busy={upload.isPending}
         disabled={readOnly}
         onAdd={() => void add()}
         onDeleteLocal={(p) => void cancelPhoto(p.id)}
-        onDelete={(p: Photo) => {
-          if (window.confirm('Smazat fotku?'))
-            remove.mutate({ id: p.id }, { onError: notifyError });
-        }}
+        onDelete={onDelete}
       />
-    </>
+      <PhotoStrip
+        title="Fotka nálepky"
+        description="Nálepka s nosností a datem příští kontroly – do protokolu na místo {{foto_nalepky}}."
+        photos={(photos.data ?? []).filter((p) => p.purpose === 'label')}
+        local={localLabel}
+        busy={upload.isPending}
+        disabled={readOnly}
+        onAdd={() => void add('label')}
+        onDeleteLocal={(p) => void cancelPhoto(p.id)}
+        onDelete={onDelete}
+      />
+      <CheckedCounts
+        types={countTypes}
+        counts={counts}
+        disabled={readOnly}
+        onSave={(equipmentTypeId, count) =>
+          setCount.mutate(
+            { equipmentTypeId, count },
+            { onSuccess: () => notifySaved('Počet uložen'), onError: notifyError },
+          )
+        }
+      />
+    </Stack>
   );
 }
 
@@ -890,11 +942,17 @@ export function InspectionPage() {
       <Drawer
         opened={photosOpen}
         onClose={() => setPhotosOpen(false)}
-        title="Fotky kontroly"
+        title="Fotky kontroly a počty"
         position="right"
         size="min(720px, 100%)"
       >
-        <InspectionPhotos inspectionId={inspectionId} readOnly={readOnly} />
+        <InspectionPhotos
+          inspectionId={inspectionId}
+          readOnly={readOnly}
+          inspection={inspection.data}
+          items={items}
+          types={types.data ?? []}
+        />
       </Drawer>
 
       <Modal opened={finishing} onClose={() => setFinishing(false)} title="Ukončit práci" centered>

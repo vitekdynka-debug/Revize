@@ -44,6 +44,11 @@ export const inspectionSchema = z.object({
   nextInspectionDate: z.string().nullable(),
   status: z.enum(INSPECTION_STATUSES),
   note: z.string().nullable(),
+  /**
+   * Pieces checked per equipment type (`{typeId: count}`), entered where only defective
+   * equipment is recorded; a type not listed = its items with a result.
+   */
+  checkedCounts: z.record(z.string(), z.number().int()),
   progress: inspectionProgressSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -176,6 +181,17 @@ export const movePhotoSchema = z.object({
   inspectionId: idSchema.optional(),
 });
 
+/** `PUT /inspections/:id/checked-counts/:equipmentTypeId`: null = count the items with a result. */
+export const checkedCountSchema = z.object({
+  count: z.number().int().min(0).max(1_000_000).nullable(),
+});
+
+/** Purposes of a photo of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`). */
+export const PHOTO_PURPOSES = ['label'] as const;
+export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];
+/** `PUT /photos/:id/purpose`: a photo of the inspection becomes the label photo or not. */
+export const photoPurposeSchema = z.object({ purpose: z.enum(PHOTO_PURPOSES).nullable() });
+
 /** `PUT /inspections/:id/results/:itemId/photos-in-protocol` (office): print the photos or not. */
 export const photosInProtocolSchema = z.object({ photosInProtocol: z.boolean() });
 
@@ -203,6 +219,8 @@ export const uploadPhotoFieldsSchema = z
     inspectionId: idSchema.optional(),
     takenAt: isoDateTimeSchema.optional(),
     caption: z.string().trim().max(500).optional(),
+    /** Only for photos of the inspection: `label` = photo of the inspection sticker. */
+    purpose: z.enum(PHOTO_PURPOSES).optional(),
   })
   .superRefine((value, ctx) => {
     const need = (key: 'itemId' | 'inspectionId') => {
@@ -215,6 +233,8 @@ export const uploadPhotoFieldsSchema = z
       need('inspectionId');
     }
     if (value.owner === 'inspection') need('inspectionId');
+    if (value.purpose && value.owner !== 'inspection')
+      ctx.addIssue({ code: 'custom', path: ['purpose'], message: 'Jen u fotek kontroly' });
   });
 
 export const photoSchema = z.object({
@@ -229,6 +249,7 @@ export const photoSchema = z.object({
   hasThumbnail: z.boolean(),
   takenAt: z.string().nullable(),
   caption: z.string().nullable(),
+  purpose: z.enum(PHOTO_PURPOSES).nullable(),
   createdAt: z.string(),
 });
 export type Photo = z.infer<typeof photoSchema>;

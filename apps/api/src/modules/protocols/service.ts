@@ -1,4 +1,5 @@
 import {
+  LABEL_PHOTO_HEIGHT,
   LOCATION_SEPARATOR,
   appendixColumns,
   checkDays,
@@ -153,6 +154,8 @@ export function createProtocolsService(
     hideOverview = false,
     /** Leave items without a result out of the tables (protocol table and Příloha 1). */
     hideUnchecked = false,
+    /** Only defective equipment in the tables (companies that record only that). */
+    defectsOnly = false,
   ): Promise<ProtocolData> {
     const inspection = await inspections.get(auth, inspectionId);
     // A protocol of some equipment types contains only their items and their protocol texts.
@@ -162,8 +165,6 @@ export function createProtocolsService(
       .map((i) => ({ ...i, nextInspectionDate: projectedNextInspection(i, inspection) }));
     // Every day an item was checked on (an inspection may take two visits).
     const inspectionDays = checkDays(items, inspection.inspectionDate);
-    // The tables list every item of the inspection, or only the checked ones.
-    const listed = hideUnchecked ? items.filter((i) => i.result) : items;
     const daysText = inspectionDaysText({
       inspectionDate: inspection.inspectionDate,
       inspectionDays,
@@ -197,14 +198,30 @@ export function createProtocolsService(
     for (const p of resultPhotos) {
       photosByItem.set(p.itemId, [...(photosByItem.get(p.itemId) ?? []), refOf(p)]);
     }
-    const overview = hideOverview
+    const inspectionPhotos = await db
+      .select({
+        storageKey: photo.storageKey,
+        thumbnailKey: photo.thumbnailKey,
+        purpose: photo.purpose,
+      })
+      .from(photo)
+      .where(eq(photo.inspectionId, inspectionId))
+      .orderBy(photo.createdAt);
+    // The label photo goes into the texts (`{{foto_nalepky}}`), not to Fotodokumentace.
+    const overviewPhotos = hideOverview
       ? []
-      : await db
-          .select({ storageKey: photo.storageKey, thumbnailKey: photo.thumbnailKey })
-          .from(photo)
-          .where(eq(photo.inspectionId, inspectionId))
-          .orderBy(photo.createdAt);
-    const overviewPhotos = overview.map(refOf);
+      : inspectionPhotos.filter((p) => p.purpose !== 'label').map(refOf);
+    const labelPhotos = inspectionPhotos.filter((p) => p.purpose === 'label').map(refOf);
+
+    // The tables list every item of the inspection, only the checked ones, or only the defective
+    // ones (as printed: a minor rack defect left out of the protocol is not one).
+    const riskLevelsOf = (typeId: string) => types.find((t) => t.id === typeId)?.riskLevels ?? true;
+    const listed = items.filter((i) => {
+      if (hideUnchecked && !i.result) return false;
+      if (!defectsOnly) return true;
+      const { outcome } = printedResult(i.result, riskLevelsOf(i.equipmentTypeId));
+      return outcome !== 'ok' && outcome !== 'unchecked';
+    });
 
     const inspectors = inspection.inspectors.map((i) => i.displayName);
     const nextDates: string[] = [];
@@ -224,7 +241,13 @@ export function createProtocolsService(
             null,
           );
         nextDates.push(next);
+        const checked = items.filter((i) => i.equipmentTypeId === type.id && i.result);
+        const checkedCount = inspection.checkedCounts[type.id] ?? checked.length;
+        // The halls (first level of the location) where the type was checked, as list items.
+        const places = [...new Set(checked.map((i) => i.locationPath[0]).filter(Boolean))];
         const text = fillProtocolTemplate(type.protocolTemplate, {
+          pocet_zkontrolovanych: String(checkedCount),
+          pracoviste: places.map((place) => `• ${place}`).join('\n'),
           firma: org.name,
           zakaznik: inspection.customerName,
           provozovna: inspection.siteName,
@@ -251,7 +274,7 @@ export function createProtocolsService(
                 ? []
                 : (photosByItem.get(i.id) ?? []),
           }));
-        return { typeName: type.name, text, items: rows };
+        return { typeName: type.name, text, items: rows, checkedCount };
       });
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
@@ -314,6 +337,8 @@ export function createProtocolsService(
       note: inspection.note,
       sections,
       overviewPhotos,
+      labelPhotos,
+      defectsOnly,
       appendix: appendixOf(types, listed, columns.length ? columns : DEFAULT_APPENDIX_COLUMNS),
       forceAppendix,
       defectSeverities,
@@ -370,7 +395,31 @@ export function createProtocolsService(
       }
       sections.push({ ...section, items });
     }
-    return { ...data, sections, overviewPhotos: await all(data.overviewPhotos, 1) };
+    // Label photos: as printed in the texts (fixed height, 4:3 at most).
+    const labelHeight = Math.round(LABEL_PHOTO_HEIGHT * dpmm);
+    const labelPhotos = (
+      await Promise.all(
+        (data.labelPhotos ?? []).map(async (ref) => {
+          const p = refs[Number(ref.slice(4))];
+          if (!p) return null;
+          if (await files.exists(p.storageKey)) {
+            const fitted = await images.fit(
+              await files.read(p.storageKey),
+              Math.round((labelHeight * 4) / 3),
+              labelHeight,
+            );
+            if (fitted) return `data:image/jpeg;base64,${Buffer.from(fitted).toString('base64')}`;
+          }
+          return dataUrl(p.thumbnailKey, 'image/jpeg');
+        }),
+      )
+    ).filter((u): u is string => u !== null);
+    return {
+      ...data,
+      sections,
+      overviewPhotos: await all(data.overviewPhotos, 1),
+      labelPhotos,
+    };
   }
 
   /** `protokol-Provozovna-Brno-2026-11-03` (+ `-Zebrik` for a protocol of one type). */
@@ -397,6 +446,7 @@ export function createProtocolsService(
           options.shortest,
           options.hideOverview,
           options.hideUnchecked,
+          options.defectsOnly,
         ),
         { part: options.part },
       );
@@ -421,6 +471,7 @@ export function createProtocolsService(
         options.shortest,
         options.hideOverview,
         options.hideUnchecked,
+        options.defectsOnly,
       );
       const bytes = await pdf.render(
         renderProtocolHtml(data, { pageFrame: false, part: options.part }),
@@ -452,6 +503,7 @@ export function createProtocolsService(
         options.shortest,
         options.hideOverview,
         options.hideUnchecked,
+        options.defectsOnly,
       );
       return {
         data: await renderProtocolDocx(data, options.part),
@@ -516,6 +568,8 @@ export interface ProtocolOptions {
   hideOverview?: boolean;
   /** Without the items that were not checked in the tables. */
   hideUnchecked?: boolean;
+  /** Only defective equipment in the tables, with the count of checked pieces. */
+  defectsOnly?: boolean;
 }
 
 export type ProtocolsService = ReturnType<typeof createProtocolsService>;

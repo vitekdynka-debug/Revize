@@ -200,6 +200,30 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         kontroly (hala, přístup), třeba když jsou jen pro vás. Fotky závad zůstávají.
       - Přepínač **Nezkontrolované v tabulce** (zapamatuje se): vypnutý vynechá artikly bez
         výsledku z tabulky vybavení i z přílohy 1.
+      - Přepínač **Jen vybavení se závadou** (zapamatuje se): pro firmy, které evidují jen
+        závadné kusy. Tabulka i příloha 1 obsahují jen artikly se závadou a pod údaji o kontrole
+        je u každého typu věta „zkontrolováno celkem N ks, v protokolu je uvedeno jen vybavení
+        se závadou“. Počet N zadáte v detailu kontroly v části **Fotky kontroly a počty**
+        (_Zkontrolováno celkem_; prázdné = počet zkontrolovaných artiklů), zadat ho může i
+        technik v terénu.
+      - Do textu protokolu u typu vybavení můžete psát značky `{{pocet_zkontrolovanych}}`,
+        `{{pracoviste}}` (odrážky s halami) a `{{foto_nalepky}}` (na samostatném řádku: vloží
+        fotku nálepky). Fotku nálepky vyfotí technik v terénu, nebo v detailu kontroly označíte
+        celkovou fotku tlačítkem _Použít jako nálepku_. Příklad textu:
+
+        ```
+        Dne {{datum_kontroly}} byla provedena kontrola mobilního vybavení pracovišť.
+        Byla zkontrolována pracoviště:
+        {{pracoviste}}
+
+        Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} mobilních zařízení. Byla označena
+        nálepkou s datem příští kontroly a nosností:
+
+        {{foto_nalepky}}
+
+        Ostatní technické vybavení (nábytek, nářadí a pomůcky) označeno nebylo.
+        ```
+
       - Volba _Všechny / Červené a žluté / Jen červené_ je vidět jen u kontrol s regály.
       - Fotky mají kolem 5 cm na výšku (nejlépe se čtou), dokud má protokol nejvýš 8 stran.
         U delších protokolů se volí nejmenší rozměry, nikdy ale pod 3,5 cm. Fotky se vkládají

@@ -15,7 +15,7 @@ export interface OutboxRow {
   id: string;
   /** Who recorded it; other users' commands are never sent under a new login. */
   userId: string;
-  kind: 'result' | 'result-delete' | 'photo' | 'item' | 'location';
+  kind: 'result' | 'result-delete' | 'photo' | 'item' | 'location' | 'checked-count';
   method: 'PUT' | 'POST' | 'PATCH' | 'DELETE';
   path: string;
   /** JSON body, or the text fields of a photo upload. */
@@ -49,6 +49,8 @@ export interface PhotoBlobRow {
    * the result is saved (the server needs the result first).
    */
   draft: boolean;
+  /** `label`: a photo of the inspection label (sticker) for the protocol. */
+  purpose?: 'label';
   createdAt: string;
 }
 

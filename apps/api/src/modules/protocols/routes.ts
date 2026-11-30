@@ -24,6 +24,8 @@ const querystring = z.object({
   overview: z.enum(['show', 'hide']).default('show'),
   /** `hide`: the tables without the items that were not checked. */
   unchecked: z.enum(['show', 'hide']).default('show'),
+  /** `defects`: only defective equipment in the tables (with the count of checked pieces). */
+  items: z.enum(['all', 'defects']).default('all'),
 });
 const SEVERITIES_OF = {
   red: ['red'],
@@ -40,10 +42,12 @@ const optionsOf = (q: {
   size: 'auto' | 'shortest';
   overview: 'show' | 'hide';
   unchecked: 'show' | 'hide';
+  items: 'all' | 'defects';
 }) => ({
   shortest: q.size === 'shortest',
   hideOverview: q.overview === 'hide',
   hideUnchecked: q.unchecked === 'hide',
+  defectsOnly: q.items === 'defects',
   severities: [...SEVERITIES_OF[q.defects]],
   equipmentTypeIds: [
     ...(q.equipmentTypeId ? [q.equipmentTypeId] : []),

@@ -26,7 +26,15 @@ export const PROTOCOL_PLACEHOLDERS = [
   ['datum_kontroly', 'Datum kontroly'],
   ['technik', 'Technik'],
   ['datum_pristi_kontroly', 'Příští kontrola'],
+  ['pocet_zkontrolovanych', 'Počet zkontrolovaných kusů'],
+  ['pracoviste', 'Pracoviště (odrážky s halami)'],
+  ['foto_nalepky', 'Fotka nálepky (na samostatném řádku)'],
 ] as const;
+
+/** On its own line in a protocol text: the label photos of the inspection go there. */
+export const LABEL_PHOTO_PLACEHOLDER = '{{foto_nalepky}}';
+/** Printed height of a label photo (mm). */
+export const LABEL_PHOTO_HEIGHT = 45;
 export type ProtocolPlaceholder = (typeof PROTOCOL_PLACEHOLDERS)[number][0];
 
 /** `2026-01-31` + 1 month = `2026-02-28` (the day is clamped to the end of the month). */
@@ -165,6 +173,8 @@ export interface ProtocolSection {
   /** Protocol text of the type with placeholders filled in ("Pokyny k provádění kontrol"). */
   text: string;
   items: ProtocolItem[];
+  /** Pieces of the type checked in the inspection (entered, else the items with a result). */
+  checkedCount?: number;
 }
 
 export interface ProtocolData {
@@ -183,6 +193,13 @@ export interface ProtocolData {
   sections: ProtocolSection[];
   /** data: URLs of photos of the inspection as a whole. */
   overviewPhotos: string[];
+  /** data: URLs of the label (sticker) photos, printed at `{{foto_nalepky}}` in the texts. */
+  labelPhotos?: string[];
+  /**
+   * Only defective equipment is listed (companies that record only that): the tables say so
+   * and how many pieces were checked in total.
+   */
+  defectsOnly?: boolean;
   /**
    * Equipment list for the customer with the columns chosen in the office (last pages, A4
    * landscape). `unsafe` rows (not fit for safe operation) are printed bold and red.
@@ -203,6 +220,35 @@ export interface ProtocolData {
 export const APPENDIX_TITLE = 'Příloha 1 – tabulka kontrolovaného vybavení';
 /** Printed instead of the equipment table when it does not fit on the first page. */
 export const APPENDIX_REFERENCE = `Kontrolované vybavení viz ${APPENDIX_TITLE}, která je nedílnou součástí tohoto protokolu.`;
+
+/** Title of Příloha 1: with only defective equipment, it says so. */
+export function appendixTitle(data: Pick<ProtocolData, 'defectsOnly'>): string {
+  return data.defectsOnly ? `${APPENDIX_TITLE}, které vykazovalo závady` : APPENDIX_TITLE;
+}
+
+/** The sentence referring to Příloha 1 instead of the table on page 1. */
+export function appendixReference(data: Pick<ProtocolData, 'defectsOnly'>): string {
+  return data.defectsOnly
+    ? `Vybavení se závadou viz ${appendixTitle(data)}, která je nedílnou součástí tohoto protokolu.`
+    : APPENDIX_REFERENCE;
+}
+
+/** Heading of a type's table on page 1. */
+export function sectionTableTitle(data: Pick<ProtocolData, 'defectsOnly'>, typeName: string) {
+  return `${data.defectsOnly ? 'Technické vybavení se závadou' : 'Kontrolované technické vybavení'} – ${typeName}`;
+}
+
+/**
+ * With only defective equipment listed: "Žebřík – zkontrolováno celkem 199 ks, v protokolu je
+ * uvedeno jen vybavení se závadou (3 ks)." for each type; otherwise nothing.
+ */
+export function defectsOnlyNotes(data: Pick<ProtocolData, 'defectsOnly' | 'sections'>): string[] {
+  if (!data.defectsOnly) return [];
+  return data.sections.map(
+    (s) =>
+      `${s.typeName} – zkontrolováno celkem ${s.checkedCount ?? s.items.length} ks, v protokolu je uvedeno jen vybavení se závadou (${s.items.length} ks).`,
+  );
+}
 
 export interface ProtocolHtmlOptions {
   /** `appendix`: only Příloha 1 (printed on its own). */
@@ -231,7 +277,9 @@ export function inspectionDaysText(data: Pick<ProtocolData, 'inspectionDate' | '
 export type ProtocolTextBlock =
   | { kind: 'h'; text: string }
   | { kind: 'p'; text: string }
-  | { kind: 'ul'; items: { text: string; sub: string[] }[] };
+  | { kind: 'ul'; items: { text: string; sub: string[] }[] }
+  /** `{{foto_nalepky}}` on its own line: the label photos. */
+  | { kind: 'img' };
 
 /**
  * Protocol text of an equipment type: `# ` heading, `• ` (or `- `) item, indented item
@@ -248,7 +296,10 @@ export function parseProtocolText(text: string): ProtocolTextBlock[] {
     }
     const bullet = /^(\s*)[•\-*]\s+(.*)$/.exec(line);
     const last = blocks.at(-1);
-    if (line.startsWith('# ')) {
+    if (line.trim() === LABEL_PHOTO_PLACEHOLDER) {
+      blocks.push({ kind: 'img' });
+      open = false;
+    } else if (line.startsWith('# ')) {
       blocks.push({ kind: 'h', text: line.slice(2).trim() });
       open = false;
     } else if (bullet) {
@@ -272,25 +323,33 @@ export function parseProtocolText(text: string): ProtocolTextBlock[] {
   return blocks;
 }
 
-/** Protocol text as HTML (see `parseProtocolText`). */
-export function protocolTextHtml(text: string): string {
+/** Protocol text as HTML (see `parseProtocolText`); `labelPhotos` go to `{{foto_nalepky}}`. */
+export function protocolTextHtml(text: string, labelPhotos: readonly string[] = []): string {
   const blocks = parseProtocolText(text);
   return blocks
     .map((b) =>
-      b.kind === 'h'
-        ? `<h3>${escape(b.text)}</h3>`
-        : b.kind === 'p'
-          ? `<p>${escape(b.text).replace(/\n/g, '<br>')}</p>`
-          : `<ul>${b.items
+      b.kind === 'img'
+        ? labelPhotos.length
+          ? `<div class="label-photos">${labelPhotos
               .map(
-                (i) =>
-                  `<li>${escape(i.text)}${
-                    i.sub.length
-                      ? `<ul>${i.sub.map((t) => `<li>${escape(t)}</li>`).join('')}</ul>`
-                      : ''
-                  }</li>`,
+                (src) => `<img src="${src}" alt="Nálepka" style="height:${LABEL_PHOTO_HEIGHT}mm">`,
               )
-              .join('')}</ul>`,
+              .join('')}</div>`
+          : ''
+        : b.kind === 'h'
+          ? `<h3>${escape(b.text)}</h3>`
+          : b.kind === 'p'
+            ? `<p>${escape(b.text).replace(/\n/g, '<br>')}</p>`
+            : `<ul>${b.items
+                .map(
+                  (i) =>
+                    `<li>${escape(i.text)}${
+                      i.sub.length
+                        ? `<ul>${i.sub.map((t) => `<li>${escape(t)}</li>`).join('')}</ul>`
+                        : ''
+                    }</li>`,
+                )
+                .join('')}</ul>`,
     )
     .join('');
 }
@@ -480,6 +539,7 @@ function warningHeight(data: ProtocolData): number {
       sum +
       parseProtocolText(text).reduce((h, b) => {
         if (b.kind === 'h') return h + 6;
+        if (b.kind === 'img') return h + (data.labelPhotos?.length ? LABEL_PHOTO_HEIGHT + 3 : 0);
         if (b.kind === 'p') return h + linesOf(b.text, PAGE.width) * 3.75 + 2;
         return (
           h +
@@ -600,6 +660,9 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .statements { margin: 1mm 0 2mm; }
 .texts { font-size: 8pt; }
 .texts h3 { font-size: 8pt; }
+.label-photos { display: flex; flex-wrap: wrap; gap: 2mm; margin: 1mm 0 2mm; break-inside: avoid; page-break-inside: avoid; }
+.label-photos img { border: 0.5pt solid #000; }
+.count-note { margin: 2mm 0; font-weight: 700; }
 .photo-pages { margin-top: 3mm; }
 .appendix { page: appendix; page-break-before: always; }
 .appendix h2 { font-size: 13pt; }
@@ -684,7 +747,7 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
 <table class="items">
   <colgroup><col class="c-num"><col><col class="c-yn"><col class="c-yn"><col class="c-note"></colgroup>
   <thead>
-    <tr><th class="grey" colspan="5">Kontrolované technické vybavení – ${escape(s.typeName)}</th></tr>
+    <tr><th class="grey" colspan="5">${escape(sectionTableTitle(data, s.typeName))}</th></tr>
     <tr><th class="grey">Kontrolní číslo</th><th class="grey">Popis</th><th class="grey" colspan="2">Schopno bezpečného provozu*</th><th class="grey">Poznámka<br>(popis zjištění, závady, doporučení atd.)</th></tr>
   </thead>
   <tbody>${s.items.map(row).join('')}</tbody>
@@ -727,7 +790,7 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
     })
     .join('');
   const appendixHtml = data.appendix
-    ? `<div class="appendix"><h2>${APPENDIX_TITLE}</h2><table class="list"><colgroup>${appendixColumnWidths(
+    ? `<div class="appendix"><h2>${escape(appendixTitle(data))}</h2><table class="list"><colgroup>${appendixColumnWidths(
         data.appendix.columns,
         data.appendix.rows,
       )
@@ -757,7 +820,7 @@ ${
     // Příloha 1 on its own: landscape pages with the page header.
     const margins = frame ? '12mm 14mm 14mm 14mm' : PDF_MARGIN_CSS;
     return `<!doctype html>
-<html lang="cs"><head><meta charset="utf-8"><title>${APPENDIX_TITLE}</title>
+<html lang="cs"><head><meta charset="utf-8"><title>${escape(appendixTitle(data))}</title>
 <style>${STYLE}@page { size: A4 landscape; margin: ${margins}; } .appendix { page-break-before: auto; }</style></head><body>
 ${frame ? `<div class="frame-head">${pageHeader(c, framePages)}</div>` : ''}
 <p class="small">${escape(data.customer.name)}, ${escape(data.site.name)} – kontrola ${escape(inspectionDaysText(data))}</p>
@@ -796,11 +859,13 @@ ${data.final ? '' : '<div class="draft">PŘEDBĚŽNÝ PROTOKOL – kontrola ješ
   <tr><td class="grey">Následnou kontrolu provést nejpozději do</td><td>${czechDate(data.nextInspectionDate)}</td></tr>
   ${data.note ? `<tr><td class="grey">Poznámka</td><td>${escape(data.note)}</td></tr>` : ''}
 </table>
-${
-  layout.useAppendix
-    ? `<p class="reference">${APPENDIX_REFERENCE}</p>`
-    : `${tables}\n<p class="small">*nehodící se škrtněte</p>`
-}
+${defectsOnlyNotes(data)
+  .map((n) => `<p class="count-note">${escape(n)}</p>`)
+  .join('')}${
+    layout.useAppendix
+      ? `<p class="reference">${escape(appendixReference(data))}</p>`
+      : `${tables}\n<p class="small">*nehodící se škrtněte</p>`
+  }
 <div class="warning${layout.warningOnNewPage ? ' new-page' : ''}">
 <h2>Při výsledku kontroly nevyhovuje<br>musí být technické vybavení okamžitě vyřazeno z užívání</h2>
 <table class="signatures">
@@ -816,7 +881,7 @@ ${
 </table>
 <ul class="statements">${PROTOCOL_STATEMENTS.map((t) => `<li>${escape(t)}</li>`).join('')}</ul>
 ${c.footer ? protocolTextHtml(c.footer) : ''}
-${texts.length ? `<h2>Pokyny k provádění kontrol</h2><div class="texts">${texts.map(protocolTextHtml).join('')}</div>` : ''}
+${texts.length ? `<h2>Pokyny k provádění kontrol</h2><div class="texts">${texts.map((t) => protocolTextHtml(t, data.labelPhotos)).join('')}</div>` : ''}
 </div>
 ${photoPages}
 ${layout.useAppendix ? appendixHtml : ''}
