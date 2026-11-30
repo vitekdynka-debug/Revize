@@ -23,6 +23,8 @@ export interface EquipmentTypePreset {
   protocolIntro: string;
   /** Printed in the protocol instead of the name (types of one category together). */
   protocolCategory?: string;
+  /** "Kontrola pracovišť": the protocol prints the introduction. */
+  workplaceCheck?: boolean;
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels?: boolean;
   /** Check points answered ANO / NE in the field (ADR-0021). */
@@ -792,6 +794,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     protocolTemplate: HAND_TRUCK_PROTOCOL,
     protocolIntro: INTROS.hand_truck,
     protocolCategory: OTHER_EQUIPMENT_CATEGORY,
+    workplaceCheck: true,
   },
   {
     key: 'rail_trolley',
@@ -813,6 +816,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     protocolTemplate: ROLL_CONTAINER_PROTOCOL,
     protocolIntro: INTROS.roll_container,
     protocolCategory: OTHER_EQUIPMENT_CATEGORY,
+    workplaceCheck: true,
   },
   {
     key: 'other_equipment',
@@ -823,6 +827,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     fieldDefinitions: basicFields(),
     protocolTemplate: OTHER_PROTOCOL,
     protocolIntro: INTROS.other_equipment,
+    workplaceCheck: true,
   },
 ];
 

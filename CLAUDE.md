@@ -185,4 +185,6 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
 - Protocol category (ADR-0025): `equipment_type.protocol_category`; protocol sections are built per
   category (one table/intro, counts added up), protocols.zip per category; carts in the library
   and existing cart types (migration 0024) → "Technické vybavení – ostatní".
+  `equipment_type.workplace_check` ("Kontrola pracovišť"): only such types print the introduction.
+  Office item form creates locations directly (`useCreateLocation`), the field through the outbox.
 - Next: M1 decision PWA vs Capacitor.

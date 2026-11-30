@@ -2,7 +2,6 @@ import {
   ALL_TYPES_INTRO_KEY,
   LABEL_PHOTO_HEIGHT,
   OTHER_EQUIPMENT_CATEGORY,
-  combinedIntroTemplate,
   LOCATION_SEPARATOR,
   appendixColumns,
   checkDays,
@@ -312,13 +311,18 @@ export function createProtocolsService(
         ]
           .filter(Boolean)
           .join('\n\n');
-        // The introduction of the type named like the category (the umbrella type), else of the
-        // first type that has one; edited for this protocol only when overridden (ADR-0024).
+        // The introduction only for a workplace check ("Kontrola pracovišť"; ladders, racks: none):
+        // of the type named like the category (the umbrella type), else of the first one with an
+        // introduction; edited for this protocol only when overridden (ADR-0024).
+        const workplace = groupTypes.filter((t) => t.workplaceCheck);
         const lead =
-          groupTypes.find((t) => t.name === category && t.protocolIntro.trim()) ??
-          groupTypes.find((t) => t.protocolIntro.trim()) ??
+          workplace.find((t) => t.name === category && t.protocolIntro.trim()) ??
+          workplace.find((t) => t.protocolIntro.trim()) ??
+          workplace[0] ??
           groupTypes[0]!;
-        const intro = fillProtocolTemplate(introOverrides[lead.id] ?? lead.protocolIntro, values);
+        const intro = workplace.length
+          ? fillProtocolTemplate(introOverrides[lead.id] ?? lead.protocolIntro, values)
+          : '';
         const rows: ProtocolItem[] = listed
           .filter((i) => ids.has(i.equipmentTypeId))
           .map((i) => ({
@@ -351,9 +355,9 @@ export function createProtocolsService(
       sections.reduce((sum, s) => sum + s.checkedCount, 0),
       checkedPlaces as string[],
     );
-    // Several sections: the full introduction of the main one (workplace equipment, else the
-    // first with an introduction), with the other types added at its end; one generic text only
-    // when no section has an introduction. Edited for this inspection under `all`.
+    // Several sections: the full introduction of the workplace check (workplace equipment first),
+    // with the other types added at its end; none without a workplace check. Edited for this
+    // inspection under `all`.
     const main =
       sections.find((s) => s.typeName === OTHER_EQUIPMENT_CATEGORY && s.intro.trim()) ??
       sections.find((s) => s.intro.trim());
@@ -370,13 +374,8 @@ export function createProtocolsService(
                 'Dále byla provedena kontrola:',
                 ...others.map((s) => `• ${s.typeName} – ${s.checkedCount} ks`),
               ].join('\n')
-            : fillProtocolTemplate(
-                combinedIntroTemplate(
-                  sections.map((s) => ({ name: s.typeName, count: s.checkedCount })),
-                  false,
-                ),
-                combinedValues,
-              );
+            : // No workplace check in the protocol: no introduction at all.
+              '';
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
     // technician's own authorization.
@@ -678,23 +677,28 @@ export function createProtocolsService(
         false,
         false,
       );
+      // Only protocols with an introduction (a workplace check, or one edited before).
+      const withText = (entries: ProtocolIntroEntry[]) =>
+        entries.filter((e) => e.text.trim() || e.custom);
       if (data.sections.length > 1) {
         const custom = overrides[ALL_TYPES_INTRO_KEY];
-        return [
+        return withText([
           {
             key: ALL_TYPES_INTRO_KEY,
             typeName: 'všechny typy',
             text: custom ?? data.intro ?? '',
             custom: custom !== undefined,
           },
-        ];
+        ]);
       }
-      return data.sections.map((s) => ({
-        key: s.typeId!,
-        typeName: s.typeName,
-        text: overrides[s.typeId!] ?? s.intro ?? '',
-        custom: overrides[s.typeId!] !== undefined,
-      }));
+      return withText(
+        data.sections.map((s) => ({
+          key: s.typeId!,
+          typeName: s.typeName,
+          text: overrides[s.typeId!] ?? s.intro ?? '',
+          custom: overrides[s.typeId!] !== undefined,
+        })),
+      );
     },
 
     async columns(

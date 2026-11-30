@@ -81,6 +81,7 @@ export async function seedDemo(db: Db, organizationId: string): Promise<boolean>
         protocolTemplate: preset.protocolTemplate,
         protocolIntro: preset.protocolIntro,
         protocolCategory: preset.protocolCategory ?? null,
+        workplaceCheck: preset.workplaceCheck ?? false,
         riskLevels: preset.riskLevels ?? false,
       });
     }

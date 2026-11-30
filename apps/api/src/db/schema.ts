@@ -182,6 +182,8 @@ export const equipmentType = pgTable(
      * table and an introduction (carts → "Technické vybavení – ostatní"). Null = the name.
      */
     protocolCategory: text('protocol_category'),
+    /** "Kontrola pracovišť": only such types print the introduction of the protocol. */
+    workplaceCheck: boolean('workplace_check').notNull().default(false),
     /**
      * Defects rated by the risk levels of ČSN EN 15635 (green/yellow/red; racks). Without it the
      * result is just fit / unfit (a defect = unfit, taken out of service).

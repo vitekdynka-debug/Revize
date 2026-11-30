@@ -46,6 +46,7 @@ function toDto(row: Row, count: number): EquipmentType {
     protocolTemplate: row.protocolTemplate,
     protocolIntro: row.protocolIntro,
     protocolCategory: row.protocolCategory,
+    workplaceCheck: row.workplaceCheck,
     riskLevels: row.riskLevels,
     checklist: row.checklist,
     formIssueDate: row.formIssueDate,
@@ -319,6 +320,7 @@ export function createEquipmentTypesService(db: Db) {
           protocolTemplate: t.protocolTemplate,
           protocolIntro: t.protocolIntro,
           protocolCategory: t.protocolCategory,
+          workplaceCheck: t.workplaceCheck,
           riskLevels: t.riskLevels,
           checklist: t.checklist,
           formIssueDate: t.formIssueDate,
@@ -401,6 +403,7 @@ export function createEquipmentTypesService(db: Db) {
           protocolTemplate: preset.protocolTemplate,
           protocolIntro: preset.protocolIntro,
           protocolCategory: preset.protocolCategory ?? null,
+          workplaceCheck: preset.workplaceCheck ?? false,
           riskLevels: preset.riskLevels ?? false,
           checklist: preset.checklist ?? [],
         };

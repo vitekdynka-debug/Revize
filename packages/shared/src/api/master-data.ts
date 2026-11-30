@@ -166,6 +166,8 @@ export const equipmentTypeSchema = z.object({
   protocolIntro: z.string(),
   /** Printed in the protocol instead of the name; types of one category are printed together. */
   protocolCategory: z.string().nullable(),
+  /** "Kontrola pracovišť": the protocol prints the type's introduction (ladders, racks: no). */
+  workplaceCheck: z.boolean(),
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels: z.boolean(),
   /** Check points answered ANO / NE on every item in the field (ADR-0021). */
@@ -186,6 +188,7 @@ const equipmentTypeFields = {
   protocolTemplate: z.string().max(20_000),
   protocolIntro: z.string().max(20_000),
   protocolCategory: z.string().trim().max(100).nullable(),
+  workplaceCheck: z.boolean(),
   riskLevels: z.boolean(),
   checklist: checklistSchema,
   formIssueDate: isoDate.nullable(),
@@ -196,6 +199,7 @@ export const createEquipmentTypeSchema = z.union([
     ...equipmentTypeFields,
     protocolIntro: equipmentTypeFields.protocolIntro.default(''),
     protocolCategory: equipmentTypeFields.protocolCategory.default(null),
+    workplaceCheck: equipmentTypeFields.workplaceCheck.default(false),
     riskLevels: equipmentTypeFields.riskLevels.default(false),
     checklist: equipmentTypeFields.checklist.default([]),
     formIssueDate: equipmentTypeFields.formIssueDate.default(null),
@@ -212,6 +216,7 @@ export const equipmentTypeSettingsSchema = z.object({
   ...equipmentTypeFields,
   protocolIntro: equipmentTypeFields.protocolIntro.default(''),
   protocolCategory: equipmentTypeFields.protocolCategory.default(null),
+  workplaceCheck: equipmentTypeFields.workplaceCheck.default(false),
   checklist: equipmentTypeFields.checklist.default([]),
   formIssueDate: equipmentTypeFields.formIssueDate.default(null),
 });

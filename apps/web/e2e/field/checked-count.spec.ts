@@ -11,6 +11,8 @@ test('only defective equipment: the technician enters the total and the label ph
     data: {
       // The label photo comes from the library introduction of ladders (once).
       protocolTemplate: 'Celkem zkontrolováno {{pocet_zkontrolovanych}} ks.',
+      // A workplace check: the introduction (with the label photo) is printed.
+      workplaceCheck: true,
       version: (await (await page.request.get(`/api/equipment-types/${type.id}`)).json()).version,
     },
   });

@@ -32,6 +32,7 @@ import type { ApiRequestError } from '../api/client.js';
 import {
   type FieldItemChanges,
   useCreateItem,
+  useCreateLocation,
   useCustomers,
   useEquipmentTypes,
   useFieldLocations,
@@ -102,6 +103,8 @@ export function ItemForm({
   onDone,
 }: ItemFormProps) {
   const [addingLocation, setAddingLocation] = useState(false);
+  // The field creates locations through its outbox; the office straight on the server.
+  const createOfficeLocation = useCreateLocation();
   const create = useCreateItem();
   const update = useUpdateItem();
   const customers = useCustomers();
@@ -111,6 +114,10 @@ export function ItemForm({
   );
   const sites = useSites(customerId);
   const [siteId, setSiteId] = useState<string | null>(item?.siteId ?? defaults.siteId ?? null);
+  const createLocation =
+    onCreateLocation ??
+    ((parent: Location | null, name: string) =>
+      createOfficeLocation.mutateAsync({ siteId: siteId!, parentId: parent?.id ?? null, name }));
   // Includes locations added in the field that are still on the device.
   const locations = useFieldLocations(siteId);
   const [locationId, setLocationId] = useState<string | null>(
@@ -385,7 +392,7 @@ export function ItemForm({
               error={errors.locationId}
               onChange={setLocationId}
             />
-            {onCreateLocation && siteId && !addingLocation && (
+            {siteId && !addingLocation && (
               <Button
                 variant="subtle"
                 size="compact-sm"
@@ -397,13 +404,13 @@ export function ItemForm({
               </Button>
             )}
           </Stack>
-          {onCreateLocation && addingLocation && (
+          {addingLocation && (
             <NewLocationForm
               locations={locations.data ?? []}
               parentId={
                 locations.data?.find((l) => l.id === locationId)?.parentId ?? locationId ?? null
               }
-              onCreate={onCreateLocation}
+              onCreate={createLocation}
               onCreated={(created) => {
                 setLocationId(created.id);
                 setAddingLocation(false);

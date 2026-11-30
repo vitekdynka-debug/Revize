@@ -207,19 +207,15 @@ describe('organization settings and protocol', () => {
     // The texts of all chosen categories.
     expect(both).toContain('<h3>Žebříky a schůdky</h3>');
     expect(both).toContain('<h3>Regály</h3>');
-    // One common introduction for several types, not one per type below each other.
-    expect(both.match(/<div class="intro">/g)).toHaveLength(1);
-    // The full introduction of the first type, the other types added at its end.
-    expect(both).toContain('kontrola regálových systémů dle ČSN EN 15635');
-    expect(both).toContain('Dále byla provedena kontrola:');
-    expect(both).toMatch(/<li>Žebřík – \d+ ks<\/li>/);
+    // Ladders and racks are no workplace check: no introduction, nothing to edit.
+    expect(both).not.toContain('<div class="intro">');
     const intros = (
       await api(
         'GET',
         `/api/inspections/${id}/protocol-intros?equipmentTypeIds=${ladderTypeId},${rack}`,
       )
     ).json<{ key: string }[]>();
-    expect(intros.map((i) => i.key)).toEqual(['all']);
+    expect(intros).toEqual([]);
     await api('PUT', `/api/inspections/${id}/protocol-intros/all`, {
       text: 'Kontrola regálů a žebříků v Hale C1.',
     });
@@ -229,12 +225,12 @@ describe('organization settings and protocol', () => {
         `/api/inspections/${id}/protocol.html?equipmentTypeIds=${ladderTypeId},${rack}`,
       )
     ).body;
+    // A text written for this protocol is printed all the same.
     expect(edited).toContain('Kontrola regálů a žebříků v Hale C1.');
-    // The protocol of one type keeps that type's introduction.
     const ladderHtml = (
       await api('GET', `/api/inspections/${id}/protocol.html?equipmentTypeIds=${ladderTypeId}`)
     ).body;
-    expect(ladderHtml).toContain('kontrola přenosných žebříků');
+    expect(ladderHtml).not.toContain('<div class="intro">');
     const ladderOnly = await api(
       'GET',
       `/api/inspections/${id}/protocol.pdf?equipmentTypeIds=${ladderTypeId}`,
@@ -515,6 +511,8 @@ describe('only defective equipment in the protocol', () => {
       (
         await api('PATCH', `/api/equipment-types/${ladderTypeId}`, {
           protocolTemplate: text,
+          // A workplace check prints the introduction (ladders do not by default).
+          workplaceCheck: true,
           version: ladder.version,
         })
       ).statusCode,

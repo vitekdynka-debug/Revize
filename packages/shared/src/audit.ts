@@ -135,6 +135,7 @@ const FIELD_LABELS: Record<string, string> = {
   protocolTemplate: 'Text protokolu',
   protocolIntro: 'Úvodní text protokolu',
   protocolCategory: 'Kategorie v protokolu',
+  workplaceCheck: 'Kontrola pracovišť',
   riskLevels: 'Hodnocení rizika',
   outcome: 'Výsledek',
   severity: 'Úroveň',

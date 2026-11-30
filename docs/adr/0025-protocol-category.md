@@ -28,3 +28,15 @@ typy (vlastní pole, vlastní seznamy), ale v protokolu je zákazník chce vidě
 - V editoru typu je pole _Kategorie v protokolu_ s nabídkou používaných kategorií a názvů typů.
 - Protokol jen pro vybrané typy (výběr typů v náhledu) dál funguje po typech; typy jedné
   kategorie vybrané spolu dají jednu sekci.
+
+## Doplnění 2026-11-30: kontrola pracovišť
+
+- Typ má přepínač **Kontrola pracovišť** (`equipment_type.workplace_check`). Úvodní text
+  protokolu se tiskne jen u takových typů (vybavení pracovišť, vozíky); protokol žebříků nebo
+  regálů úvod nemá. V protokolu s více typy je úvod kontroly pracovišť a ostatní typy se do něj
+  doplní („Dále byla provedena kontrola: …“); bez kontroly pracovišť není úvod žádný, pokud ho
+  kancelář pro protokol nenapíše sama.
+- Knihovna: technické vybavení – ostatní, ruční vozík / rudl a rollkontejner mají přepínač
+  zapnutý; migrace `0026_workplace_check` ho zapnula typu „Technické vybavení – ostatní“ a typům
+  této kategorie.
+- V kanceláři jde ve formuláři artiklu založit nové umístění (dosud jen v terénu).

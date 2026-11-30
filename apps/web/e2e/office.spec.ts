@@ -138,6 +138,13 @@ test('items: create with validation and without číslo TZ, 4-digit series, stat
 
   await page.getByRole('button', { name: 'Nový artikl' }).click();
   const drawer = page.getByRole('dialog', { name: 'Nový artikl' });
+  // A location can be added right in the item form (office too).
+  await drawer.getByRole('button', { name: 'Nové umístění' }).click();
+  await drawer.getByLabel('Název umístění').fill('Hala Z');
+  await drawer.getByRole('button', { name: 'Přidat umístění' }).click();
+  await expect(drawer.getByRole('combobox', { name: 'Umístění', exact: true })).toHaveValue(
+    'Hala Z',
+  );
   await drawer.getByRole('combobox', { name: 'Umístění' }).click();
   await page.getByRole('option', { name: 'Hala A › Řada 1 › Pozice 2', exact: true }).click();
   await drawer.getByRole('combobox', { name: 'Typ vybavení' }).click();

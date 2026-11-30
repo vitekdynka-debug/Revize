@@ -187,6 +187,7 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
   const [riskLevels, setRiskLevels] = useState(type.riskLevels);
   const [formIssueDate, setFormIssueDate] = useState(type.formIssueDate ?? '');
   const [category, setCategory] = useState(type.protocolCategory ?? '');
+  const [workplace, setWorkplace] = useState(type.workplaceCheck);
   const allTypes = useEquipmentTypes(true);
   // Categories in use and the other types' names (an umbrella type such as "… ostatní").
   const categoryOptions = [
@@ -283,6 +284,7 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         checklist: checklistParsed.data,
         formIssueDate: formIssueDate || null,
         protocolCategory: category.trim() || null,
+        workplaceCheck: workplace,
         fieldDefinitions: parsed.data,
       },
       {
@@ -634,15 +636,26 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         )}
       </Paper>
 
-      <ProtocolTextEditor
-        title="Úvodní text protokolu"
-        description="Tiskne se hned za tabulkou s datem kontroly. Vzorový text vložíte tlačítkem, upravit ho můžete libovolně."
-        label="Úvodní text protokolu"
-        value={intro}
-        onChange={setIntro}
-        canWrite={canWrite}
-        samples
-      />
+      <Paper withBorder p="md">
+        <Switch
+          label="Kontrola pracovišť"
+          description="Protokol začne úvodním textem (vybavení pracovišť, vozíky…). Žebříky, regály a další typy bez kontroly pracovišť úvod nemají."
+          disabled={!canWrite}
+          checked={workplace}
+          onChange={(e) => setWorkplace(e.currentTarget.checked)}
+        />
+      </Paper>
+      {workplace && (
+        <ProtocolTextEditor
+          title="Úvodní text protokolu"
+          description="Tiskne se hned za tabulkou s datem kontroly. Vzorový text vložíte tlačítkem, upravit ho můžete libovolně."
+          label="Úvodní text protokolu"
+          value={intro}
+          onChange={setIntro}
+          canWrite={canWrite}
+          samples
+        />
+      )}
       <ProtocolTextEditor
         title="Pokyny k provádění kontrol"
         description="Tiskne se na konci protokolu v části Pokyny k provádění kontrol."
