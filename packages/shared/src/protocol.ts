@@ -179,6 +179,8 @@ export interface ProtocolSection {
   checkedCount?: number;
   /** Introduction of the type, filled in: printed right after the table with the dates. */
   intro?: string;
+  /** The same with its placeholders. */
+  introTemplate?: string;
 }
 
 export interface ProtocolData {
@@ -202,6 +204,8 @@ export interface ProtocolData {
    * (several types, `combinedIntroTemplate`), filled in. Missing = the sections' intros.
    */
   intro?: string;
+  /** The introduction with its placeholders (edited per inspection, filled in when printed). */
+  introTemplate?: string;
   /** data: URLs of the label (sticker) photos, printed at `{{foto_nalepky}}` in the texts. */
   labelPhotos?: string[];
   /**
@@ -473,6 +477,14 @@ export function protocolItemTitle(
   return i.designation || i.typeLabel || '';
 }
 
+/**
+ * What the defective item is ("Ruční vozík s opěrnými tyčemi · 500 kg", as in the table),
+ * printed on its card; left out of the shortest protocol.
+ */
+export function defectCardDetails(data: Pick<ProtocolData, 'shortest'>, d: ProtocolItem): string {
+  return data.shortest ? '' : d.details.trim();
+}
+
 /** Title of a compact defect card: number, designation and the rest of the location. */
 export function defectCardTitle(d: ProtocolDefect): string {
   const name = d.itemNumber || d.designation ? null : (d.typeLabel ?? null);
@@ -738,6 +750,7 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .place { break-after: avoid; page-break-after: avoid; }
 .defect { border: 0.5pt solid #000; padding: 1mm 1.2mm; font-size: 8pt; line-height: 1.2; break-inside: avoid; page-break-inside: avoid; }
 .defect .t { font-weight: 700; }
+.defect .what { font-style: italic; }
 .photos { display: flex; flex-wrap: wrap; gap: 1mm; margin-top: 1mm; }
 .photos img { object-fit: cover; border: 0.5pt solid #000; }
 .keep { break-inside: avoid; page-break-inside: avoid; }
@@ -818,6 +831,10 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
   const columns = layout.defectColumns;
   const defectCard = (d: ProtocolDefect) =>
     `<div class="defect"><div class="t">${escape(defectCardTitle(d))}</div>${
+      defectCardDetails(data, d)
+        ? `<div class="what">${escape(defectCardDetails(data, d))}</div>`
+        : ''
+    }${
       d.defectDescription ? `<div>${escape(d.defectDescription)}</div>` : ''
     }${d.photos.length ? `<div class="photos">${photoTags(d.photos, columns)}</div>` : ''}</div>`;
   // Cards in rows of `columns`; a workplace heading stays with the first row after it.

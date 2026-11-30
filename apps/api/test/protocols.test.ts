@@ -600,7 +600,10 @@ describe('only defective equipment in the protocol', () => {
     >();
     expect(intros).toHaveLength(1);
     expect(intros[0]).toMatchObject({ key: ladderTypeId, custom: false });
-    expect(intros[0]!.text).toContain('Celkem bylo zkontrolováno 199 žebříků.');
+    // The editor gets the text with its placeholders: numbers stay current when changed later.
+    expect(intros[0]!.text).toContain(
+      'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} žebříků.',
+    );
     const edited = await api('PUT', `/api/inspections/${id}/protocol-intros/${ladderTypeId}`, {
       text: 'Zkontrolována pracoviště v Hale C1: {{pocet_zkontrolovanych}} ks.',
     });
@@ -679,9 +682,9 @@ describe('protocol categories', () => {
     ).body;
     // No defect yet: no table, only the sentence with the total.
     expect(html).not.toContain('<table class="items">');
-    // 40 entered for hand carts + 1 roll container with a result.
+    // One count for the category (entered under its lead type, here the first by name).
     expect(html).toContain(
-      'Technické vybavení – ostatní – zkontrolováno celkem 41 ks, v protokolu je uvedeno jen vybavení se závadou (0 ks).',
+      'Technické vybavení – ostatní – zkontrolováno celkem 40 ks, v protokolu je uvedeno jen vybavení se závadou (0 ks).',
     );
     expect(html.match(/<div class="intro">/g)).toHaveLength(1);
     expect(html).toContain('kontrola mobilního vybavení pracovišť');
@@ -701,6 +704,23 @@ describe('protocol categories', () => {
     expect(listed).toContain('Technické vybavení se závadou – Technické vybavení – ostatní');
     expect(listed).not.toContain('se závadou – Vozík');
     expect(listed).not.toContain('Vyosené kolečko – nevyhovuje');
+
+    // With ladders too: the workplace text, then a sentence about the ladders with their count
+    // (kept as a placeholder for editing).
+    const all = newId();
+    await api('PUT', `/api/inspections/${all}`, { siteId, inspectionDate: '2026-11-03' });
+    const mixed = `equipmentTypeIds=${created.map((t) => t.id).join(',')},${ladderTypeId}`;
+    const mixedHtml = (await api('GET', `/api/inspections/${all}/protocol.html?${mixed}`)).body;
+    expect(mixedHtml.match(/<div class="intro">/g)).toHaveLength(1);
+    expect(mixedHtml).toContain('kontrola mobilního vybavení pracovišť');
+    expect(mixedHtml).toMatch(
+      /Na pracovištích dále byla provedena kontrola \d+ ks přenosných žebříků dle ČSN EN 131\./,
+    );
+    const allIntros = (await api('GET', `/api/inspections/${all}/protocol-intros?${mixed}`)).json<
+      { key: string; text: string }[]
+    >();
+    expect(allIntros[0]!.key).toBe('all');
+    expect(allIntros[0]!.text).toContain('{{pocet Žebřík}} ks přenosných žebříků');
 
     // One protocol for the category in the ZIP of protocols per type.
     const zip = await api('GET', `/api/inspections/${id}/protocols.zip`);

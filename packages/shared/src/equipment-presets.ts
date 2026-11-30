@@ -835,7 +835,38 @@ export function equipmentTypePreset(key: string): EquipmentTypePreset | undefine
   return EQUIPMENT_TYPE_PRESETS.find((preset) => preset.key === key);
 }
 
-/** Replaces `{{placeholder}}` in a protocol text; unknown placeholders are left as they are. */
+/**
+ * Replaces `{{placeholder}}` in a protocol text (also `{{pocet Žebřík}}`, the count of one type
+ * or category); unknown placeholders are left as they are.
+ */
 export function fillProtocolTemplate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (match, key: string) => values[key] ?? match);
+  return template.replace(
+    /\{\{\s*([^{}\n]+?)\s*\}\}/g,
+    (match, key: string) => values[key] ?? values[key.replace(/\s+/g, ' ')] ?? match,
+  );
+}
+
+/** Key of the count of one type or category in a protocol text: `{{pocet Žebřík}}`. */
+export const countPlaceholder = (name: string) => `pocet ${name}`;
+
+/**
+ * Equipment types by protocol category (ADR-0025): the category's name, its lead type (the one
+ * named like it, else the first by name) and its types. The lead type keeps the category's
+ * entered count and edited introduction.
+ */
+export function protocolCategories<
+  T extends { id: string; name: string; protocolCategory: string | null },
+>(types: readonly T[]): { category: string; lead: T; types: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const type of [...types].sort((a, b) => a.name.localeCompare(b.name, 'cs'))) {
+    const key = type.protocolCategory?.trim() || type.name;
+    groups.set(key, [...(groups.get(key) ?? []), type]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, 'cs'))
+    .map(([category, list]) => ({
+      category,
+      lead: list.find((t) => t.name === category) ?? list[0]!,
+      types: list,
+    }));
 }

@@ -216,7 +216,9 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         údaji této kontroly můžete upravit jen pro ni, např. „Byla zkontrolována pracoviště
         v Hale C1“. Typ vybavení se nemění; _Vrátit text typu_ vrátí původní znění. Jde to jen
         u otevřené kontroly. Značka `{{provozovna}}` vypíše název provozovny, `{{pracoviste}}`
-        haly z umístění artiklů.
+        haly z umístění artiklů, `{{pocet Žebřík}}` počet jedné kategorie. Značky se doplní až
+        při tisku, takže po změně počtu se text sám opraví. Text uložený před touto úpravou
+        (s čísly napevno) vrátíte tlačítkem _Vrátit text typu_.
       - **Kategorie v protokolu** (u typu vybavení): typy se stejnou kategorií se v protokolu
         vypíšou dohromady pod jejím názvem – jedna tabulka, jeden úvod, sečtené počty. Ruční
         vozíky, rudly a kontejnery mají kategorii _Technické vybavení – ostatní_, v evidenci

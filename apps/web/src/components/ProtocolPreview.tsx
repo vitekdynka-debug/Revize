@@ -223,7 +223,7 @@ function IntroField({
         aria-label={`Úvodní text protokolu – ${entry.typeName}`}
         description={
           editable
-            ? 'Platí jen pro tuto kontrolu, text u typu vybavení se nemění. Značky jako {{foto_nalepky}} fungují i tady.'
+            ? 'Platí jen pro tuto kontrolu, text u typu vybavení se nemění. Značky v dvojitých závorkách (počty, datum, haly, {{foto_nalepky}}) se doplní až při tisku, takže zůstanou aktuální; {{pocet Žebřík}} je počet jednoho typu.'
             : 'Uzavřená kontrola: text už nejde upravit.'
         }
         autosize

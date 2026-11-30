@@ -53,6 +53,15 @@ test('only defective equipment: the technician enters the total and the label ph
   });
   expect(saved.ok()).toBe(true);
   await page.goto(`/kontroly/${inspectionId}`);
+  // The office uploads a label photo too (through the device outbox, which runs there as well).
+  const officeChooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Vyfotit' }).nth(1).click();
+  await (await officeChooser).setFiles(PHOTO);
+  await page
+    .getByRole('dialog', { name: 'Upravit fotku' })
+    .getByRole('button', { name: 'Uložit fotku' })
+    .click();
+  await expect(page.getByText('Fotka nálepky (2)')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Protokol' }).click();
   await page.getByLabel('Jen vybavení se závadou').check();
   const preview = page.frameLocator('iframe[title="Náhled protokolu"]');
@@ -62,7 +71,7 @@ test('only defective equipment: the technician enters the total and the label ph
     ),
   ).toBeVisible();
   await expect(preview.getByText('Celkem zkontrolováno 120 ks.')).toBeVisible();
-  await expect(preview.locator('.label-photos img')).toHaveCount(1);
+  await expect(preview.locator('.label-photos img')).toHaveCount(2);
   // The table: only the defective ladder.
   await expect(preview.getByRole('cell', { name: 'TZ: 90002' })).toBeVisible();
   await expect(preview.getByRole('cell', { name: 'TZ: 90001' })).toHaveCount(0);

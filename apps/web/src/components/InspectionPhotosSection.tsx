@@ -1,6 +1,7 @@
 import { Paper, Stack, Title } from '@mantine/core';
 import {
   newId,
+  protocolCategories,
   type EquipmentType,
   type Inspection,
   type InspectionItem,
@@ -43,13 +44,16 @@ export function InspectionPhotosSection({
   const editor = usePhotoEditor();
   const client = useQueryClient();
   const all = photos.data ?? [];
-  const countTypes = types
-    .filter((t) => items.some((i) => i.equipmentTypeId === t.id))
-    .map((t) => ({
-      id: t.id,
-      name: t.name,
-      checked: items.filter((i) => i.equipmentTypeId === t.id && i.result).length,
-    }));
+  // One count per protocol category (carts with "Technické vybavení – ostatní", ADR-0025),
+  // stored under the category's lead type.
+  const countTypes = protocolCategories(
+    types.filter((t) => items.some((i) => i.equipmentTypeId === t.id)),
+  ).map((g) => ({
+    id: g.lead.id,
+    name: g.category,
+    checked: items.filter((i) => g.types.some((t) => t.id === i.equipmentTypeId) && i.result)
+      .length,
+  }));
 
   const add = async (label: boolean) => {
     const file = await pickPhoto();

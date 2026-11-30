@@ -327,7 +327,10 @@ export function planProtocolLayout(
     severity.map((place) =>
       place.map(({ title, item }) => ({
         titleLength: title.length,
-        descriptionLength: item.defectDescription?.length ?? 0,
+        // The card also says what the item is (one more line), except in the shortest protocol.
+        descriptionLength:
+          (item.defectDescription?.length ?? 0) +
+          (data.shortest || !item.details.trim() ? 0 : item.details.length + 40),
         photos: item.photos.length,
       })),
     ),

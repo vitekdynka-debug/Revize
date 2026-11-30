@@ -1,7 +1,10 @@
 import {
   ALL_TYPES_INTRO_KEY,
   LABEL_PHOTO_HEIGHT,
+  LABEL_PHOTO_PLACEHOLDER,
   OTHER_EQUIPMENT_CATEGORY,
+  countPlaceholder,
+  protocolCategories,
   LOCATION_SEPARATOR,
   appendixColumns,
   checkDays,
@@ -245,13 +248,25 @@ export function createProtocolsService(
       datum_pristi_kontroly: czechDate(next),
     });
     // Types of one protocol category ("Technické vybavení – ostatní" for carts, ADR-0025) are
-    // printed as one section: one table, one introduction, their counts added up.
-    const categoryOf = (t: (typeof types)[number]) => t.protocolCategory?.trim() || t.name;
-    const groups = new Map<string, (typeof types)[number][]>();
-    for (const type of [...types].sort((a, b) => a.name.localeCompare(b.name, 'cs'))) {
-      const key = categoryOf(type);
-      groups.set(key, [...(groups.get(key) ?? []), type]);
-    }
+    // printed as one section: one table, one introduction, one count.
+    const categories = protocolCategories(types);
+    /**
+     * Pieces of a category: the count entered for the category (its lead type), else per type
+     * the entered count or the items with a result, added up.
+     */
+    const countOf = (group: (typeof categories)[number]) =>
+      inspection.checkedCounts[group.lead.id] ??
+      group.types.reduce(
+        (sum, t) =>
+          sum +
+          (inspection.checkedCounts[t.id] ??
+            items.filter((i) => i.equipmentTypeId === t.id && i.result).length),
+        0,
+      );
+    // `{{pocet Žebřík}}`: the count of any category of the protocol, in any text.
+    const counts = Object.fromEntries(
+      categories.map((g) => [countPlaceholder(g.category), String(countOf(g))]),
+    );
     /**
      * "Popis" of an item: under a category the item's own type comes first ("Ruční vozík
      * s opěrnými tyčemi · 500 kg"), values already in it are not repeated; under its own type
@@ -271,111 +286,131 @@ export function createProtocolsService(
         ...fields.filter((v) => !lower.includes(v.toLocaleLowerCase('cs'))).slice(0, DETAIL_FIELDS),
       ].join(' · ');
     };
-    const sections = [...groups.entries()]
-      .sort(([a], [b]) => a.localeCompare(b, 'cs'))
-      .map(([category, groupTypes]) => {
-        const ids = new Set(groupTypes.map((t) => t.id));
-        const typeOf = (id: string) => groupTypes.find((t) => t.id === id)!;
-        // Before closing: the earliest next date of the items (each by its interval:
-        // item → location → site → type).
-        const intervals = items
-          .filter((i) => ids.has(i.equipmentTypeId))
-          .map((i) => i.intervalMonths);
-        const next =
-          inspection.nextInspectionDate ??
-          nextInspectionDateOf(
-            inspection.inspectionDate,
-            intervals.length
-              ? Math.min(...intervals)
-              : Math.min(...groupTypes.map((t) => t.defaultIntervalMonths)),
-            null,
-          );
-        nextDates.push(next);
-        const checked = items.filter((i) => ids.has(i.equipmentTypeId) && i.result);
-        const checkedCount = groupTypes.reduce(
-          (sum, t) =>
-            sum +
-            (inspection.checkedCounts[t.id] ??
-              checked.filter((i) => i.equipmentTypeId === t.id).length),
-          0,
+    const sections = categories.map((group) => {
+      const { category, types: groupTypes } = group;
+      const ids = new Set(groupTypes.map((t) => t.id));
+      const typeOf = (id: string) => groupTypes.find((t) => t.id === id)!;
+      // Before closing: the earliest next date of the items (each by its interval:
+      // item → location → site → type).
+      const intervals = items
+        .filter((i) => ids.has(i.equipmentTypeId))
+        .map((i) => i.intervalMonths);
+      const next =
+        inspection.nextInspectionDate ??
+        nextInspectionDateOf(
+          inspection.inspectionDate,
+          intervals.length
+            ? Math.min(...intervals)
+            : Math.min(...groupTypes.map((t) => t.defaultIntervalMonths)),
+          null,
         );
-        // The halls (first level of the location) where the types were checked, as list items.
-        const places = [
-          ...new Set(checked.map((i) => i.locationPath[0]).filter((p): p is string => Boolean(p))),
-        ];
-        const values = valuesOf(next, checkedCount, places);
-        const text = [
-          ...new Set(
-            groupTypes.map((t) => fillProtocolTemplate(t.protocolTemplate, values).trim()),
-          ),
-        ]
-          .filter(Boolean)
-          .join('\n\n');
-        // The introduction only for a workplace check ("Kontrola pracovišť"; ladders, racks: none):
-        // of the type named like the category (the umbrella type), else of the first one with an
-        // introduction; edited for this protocol only when overridden (ADR-0024).
-        const workplace = groupTypes.filter((t) => t.workplaceCheck);
-        const lead =
-          workplace.find((t) => t.name === category && t.protocolIntro.trim()) ??
-          workplace.find((t) => t.protocolIntro.trim()) ??
-          workplace[0] ??
-          groupTypes[0]!;
-        const intro = workplace.length
-          ? fillProtocolTemplate(introOverrides[lead.id] ?? lead.protocolIntro, values)
-          : '';
-        const rows: ProtocolItem[] = listed
-          .filter((i) => ids.has(i.equipmentTypeId))
-          .map((i) => ({
-            id: i.id,
-            itemNumber: i.itemNumber,
-            designation: i.designation,
-            typeLabel: itemTypeLabel(typeOf(i.equipmentTypeId), i.fieldValues),
-            location: i.locationPath.join(LOCATION_SEPARATOR),
-            details: detailsOf(typeOf(i.equipmentTypeId), i.fieldValues, category),
-            ...printedResult(i.result, typeOf(i.equipmentTypeId).riskLevels),
-            photos:
-              (typeOf(i.equipmentTypeId).riskLevels && i.result?.includeInProtocol === false) ||
-              i.result?.photosInProtocol === false
-                ? []
-                : (photosByItem.get(i.id) ?? []),
-          }));
-        return { typeId: lead.id, typeName: category, text, intro, items: rows, checkedCount };
-      });
-    // One introduction: the type's, or one common text for several types (ADR-0024).
+      nextDates.push(next);
+      const checked = items.filter((i) => ids.has(i.equipmentTypeId) && i.result);
+      const checkedCount = countOf(group);
+      // The halls (first level of the location) where the types were checked, as list items.
+      const places = [
+        ...new Set(checked.map((i) => i.locationPath[0]).filter((p): p is string => Boolean(p))),
+      ];
+      const values = { ...valuesOf(next, checkedCount, places), ...counts };
+      const text = [
+        ...new Set(groupTypes.map((t) => fillProtocolTemplate(t.protocolTemplate, values).trim())),
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+      // The introduction only for a workplace check ("Kontrola pracovišť"; ladders, racks: none):
+      // of the type named like the category, else of the first one with an introduction; edited
+      // for this protocol under the category's lead type (ADR-0024). Kept with its placeholders
+      // (`introTemplate`, for editing) and filled in (`intro`).
+      const workplace = groupTypes.filter((t) => t.workplaceCheck);
+      const source =
+        workplace.find((t) => t.name === category && t.protocolIntro.trim()) ??
+        workplace.find((t) => t.protocolIntro.trim()) ??
+        workplace[0];
+      const introTemplate = introOverrides[group.lead.id] ?? (source ? source.protocolIntro : '');
+      // The type's own sentence about what was checked ("přenosných žebříků dle ČSN EN 131"),
+      // for adding the category to the introduction of a workplace check.
+      const introSource = groupTypes.find((t) => t.protocolIntro.trim());
+      const what = introSource
+        ? /byla provedena kontrola ([^.:\n]+)/.exec(introSource.protocolIntro)?.[1]?.trim()
+        : undefined;
+      const addition = [
+        `Na pracovištích dále byla provedena kontrola {{${countPlaceholder(category)}}} ks ${
+          what ?? `– ${category}`
+        }.`,
+        ...(introSource?.protocolIntro.includes(LABEL_PHOTO_PLACEHOLDER)
+          ? [
+              'Zkontrolované kusy byly označeny nálepkou s vyznačením data příští kontroly a nosnosti.',
+            ]
+          : []),
+      ].join('\n');
+      const rows: ProtocolItem[] = listed
+        .filter((i) => ids.has(i.equipmentTypeId))
+        .map((i) => ({
+          id: i.id,
+          itemNumber: i.itemNumber,
+          designation: i.designation,
+          typeLabel: itemTypeLabel(typeOf(i.equipmentTypeId), i.fieldValues),
+          location: i.locationPath.join(LOCATION_SEPARATOR),
+          details: detailsOf(typeOf(i.equipmentTypeId), i.fieldValues, category),
+          ...printedResult(i.result, typeOf(i.equipmentTypeId).riskLevels),
+          photos:
+            (typeOf(i.equipmentTypeId).riskLevels && i.result?.includeInProtocol === false) ||
+            i.result?.photosInProtocol === false
+              ? []
+              : (photosByItem.get(i.id) ?? []),
+        }));
+      return {
+        typeId: group.lead.id,
+        typeName: category,
+        text,
+        introTemplate,
+        intro: fillProtocolTemplate(introTemplate, values),
+        addition,
+        values,
+        items: rows,
+        checkedCount,
+      };
+    });
+    // One introduction: the section's, or for several sections the workplace check's with the
+    // other categories added at its end ("Na pracovištích dále byla provedena kontrola 2 ks
+    // přenosných žebříků…"); none without a workplace check. Edited under `all` (ADR-0024).
     const checkedPlaces = [
       ...new Set(
         items
           .filter((i) => i.result)
           .map((i) => i.locationPath[0])
-          .filter(Boolean),
+          .filter((p): p is string => Boolean(p)),
       ),
     ];
-    const combinedValues = valuesOf(
-      [...nextDates].sort()[0] ?? null,
-      sections.reduce((sum, s) => sum + s.checkedCount, 0),
-      checkedPlaces as string[],
-    );
-    // Several sections: the full introduction of the workplace check (workplace equipment first),
-    // with the other types added at its end; none without a workplace check. Edited for this
-    // inspection under `all`.
+    const combinedValues = {
+      ...valuesOf(
+        [...nextDates].sort()[0] ?? null,
+        sections.reduce((sum, s) => sum + s.checkedCount, 0),
+        checkedPlaces,
+      ),
+      ...counts,
+    };
     const main =
-      sections.find((s) => s.typeName === OTHER_EQUIPMENT_CATEGORY && s.intro.trim()) ??
-      sections.find((s) => s.intro.trim());
-    const others = sections.filter((s) => s !== main);
+      sections.find((s) => s.typeName === OTHER_EQUIPMENT_CATEGORY && s.introTemplate.trim()) ??
+      sections.find((s) => s.introTemplate.trim());
+    const combinedTemplate =
+      introOverrides[ALL_TYPES_INTRO_KEY] ??
+      (main
+        ? [
+            main.introTemplate.trim(),
+            ...sections.filter((s) => s !== main).flatMap((s) => ['', s.addition]),
+          ].join('\n')
+        : '');
+    const introTemplate =
+      sections.length <= 1 ? (sections[0]?.introTemplate ?? '') : combinedTemplate;
     const intro =
       sections.length <= 1
         ? (sections[0]?.intro ?? '')
-        : introOverrides[ALL_TYPES_INTRO_KEY] !== undefined
-          ? fillProtocolTemplate(introOverrides[ALL_TYPES_INTRO_KEY], combinedValues)
-          : main
-            ? [
-                main.intro.trim(),
-                '',
-                'Dále byla provedena kontrola:',
-                ...others.map((s) => `• ${s.typeName} – ${s.checkedCount} ks`),
-              ].join('\n')
-            : // No workplace check in the protocol: no introduction at all.
-              '';
+        : fillProtocolTemplate(combinedTemplate, {
+            ...combinedValues,
+            // "Celkem bylo zkontrolováno …" of the workplace text: its own count.
+            ...(main ? { pocet_zkontrolovanych: String(main.checkedCount) } : {}),
+          });
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
     // technician's own authorization.
@@ -437,6 +472,7 @@ export function createProtocolsService(
       note: inspection.note,
       sections,
       intro,
+      introTemplate,
       overviewPhotos,
       labelPhotos,
       defectsOnly,
@@ -686,7 +722,7 @@ export function createProtocolsService(
           {
             key: ALL_TYPES_INTRO_KEY,
             typeName: 'všechny typy',
-            text: custom ?? data.intro ?? '',
+            text: custom ?? data.introTemplate ?? '',
             custom: custom !== undefined,
           },
         ]);
@@ -695,7 +731,7 @@ export function createProtocolsService(
         data.sections.map((s) => ({
           key: s.typeId!,
           typeName: s.typeName,
-          text: overrides[s.typeId!] ?? s.intro ?? '',
+          text: overrides[s.typeId!] ?? s.introTemplate ?? '',
           custom: overrides[s.typeId!] !== undefined,
         })),
       );

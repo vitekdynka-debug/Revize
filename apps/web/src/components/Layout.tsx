@@ -20,6 +20,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { DEMO } from '../api/client.js';
 import { useLogout, useOutbox } from '../api/hooks.js';
 import { DemoBadge, DemoResetItem } from '../demo/DemoParts.js';
+import { useFieldSync } from '../field/SyncStatus.js';
 import { AuthGate } from './AuthGate.js';
 
 const NAV: { to: string; label: string; icon: typeof IconUser; permission?: Permission }[] = [
@@ -112,6 +113,8 @@ export function Layout() {
 }
 
 function OfficeShell({ user }: { user: CurrentUser }) {
+  // Photos and other writes go through the device outbox in the office too.
+  useFieldSync(user.id);
   const [opened, { toggle, close }] = useDisclosure();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 

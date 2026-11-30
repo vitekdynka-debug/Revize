@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EQUIPMENT_TYPE_PRESETS } from './equipment-presets.js';
+import {
+  EQUIPMENT_TYPE_PRESETS,
+  countPlaceholder,
+  fillProtocolTemplate,
+  protocolCategories,
+} from './equipment-presets.js';
 import {
   checkDays,
   inspectionDaysText,
@@ -159,6 +164,11 @@ describe('renderProtocolHtml', () => {
     });
     expect(html).toContain('<img src="data:image/jpeg;base64,AAAA"');
   });
+  it('says on a defect card what the item is, except in the shortest protocol', () => {
+    expect(renderProtocolHtml(data)).toContain('<div class="what">Krause</div>');
+    expect(renderProtocolHtml({ ...data, shortest: true })).not.toContain('class="what"');
+  });
+
   it('omits the draft banner once closed and the page frame for the PDF renderer', () => {
     expect(renderProtocolHtml({ ...data, final: true })).not.toContain('PŘEDBĚŽNÝ PROTOKOL');
     expect(renderProtocolHtml(data, { pageFrame: false })).not.toContain('class="ph"');
@@ -281,5 +291,23 @@ describe('combinedIntroTemplate', () => {
     expect(combinedIntroTemplate([{ name: 'Regál', count: 1 }], false)).not.toContain(
       'foto_nalepky',
     );
+  });
+});
+
+describe('category counts in texts', () => {
+  it('fills the count of one category and groups types by category', () => {
+    const values = { [countPlaceholder('Žebřík')]: '2', datum_kontroly: '25/11/2026' };
+    expect(fillProtocolTemplate('Dne {{datum_kontroly}}: {{pocet Žebřík}} ks, {{x}}', values)).toBe(
+      'Dne 25/11/2026: 2 ks, {{x}}',
+    );
+    const groups = protocolCategories([
+      { id: 'a', name: 'Ruční vozík', protocolCategory: 'Technické vybavení – ostatní' },
+      { id: 'b', name: 'Technické vybavení – ostatní', protocolCategory: null },
+      { id: 'c', name: 'Žebřík', protocolCategory: null },
+    ]);
+    expect(groups.map((g) => [g.category, g.lead.id, g.types.map((t) => t.id)])).toEqual([
+      ['Technické vybavení – ostatní', 'b', ['a', 'b']],
+      ['Žebřík', 'c', ['c']],
+    ]);
   });
 });

@@ -40,3 +40,16 @@ typy (vlastní pole, vlastní seznamy), ale v protokolu je zákazník chce vidě
   zapnutý; migrace `0026_workplace_check` ho zapnula typu „Technické vybavení – ostatní“ a typům
   této kategorie.
 - V kanceláři jde ve formuláři artiklu založit nové umístění (dosud jen v terénu).
+
+## Doplnění 2026-11-30: počty a doplnění úvodu
+
+- „Zkontrolováno celkem“ se zadává **jednou za kategorii** (uloží se u vedoucího typu kategorie:
+  typu pojmenovaného jako kategorie, jinak prvního podle názvu, `protocolCategories`); bez něj
+  se sečtou typy kategorie.
+- Úvod upravený pro protokol se ukládá **se značkami** (editor dostává text se značkami), čísla
+  se doplní až při tisku a zůstanou aktuální. Značka `{{pocet Název}}` je počet jedné kategorie.
+- Protokol s kontrolou pracovišť a dalšími typy: k úvodu se za každou další kategorii doplní věta
+  „Na pracovištích dále byla provedena kontrola {{pocet Žebřík}} ks přenosných žebříků dle ČSN EN
+  131.“ (část věty z úvodu typu), případně věta o nálepce.
+- Fronta zápisů běží i v kanceláři (fotky kontroly a závad se nahrávají přes ni).
+- Kartička závady uvádí, co je to za vybavení (jako popis v tabulce), kromě nejkratšího protokolu.

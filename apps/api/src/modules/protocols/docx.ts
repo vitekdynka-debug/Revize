@@ -11,6 +11,7 @@ import {
   parseProtocolText,
   APPENDIX_WIDTH,
   appendixColumnWidths,
+  defectCardDetails,
   defectCardTitle,
   protocolItemTitle,
   inspectionDaysText,
@@ -370,7 +371,12 @@ function protocolText(text: string, labelPhotos: readonly string[] = []): Paragr
 }
 
 /** A compact defect card (8 pt): number · designation · location, description, photos. */
-function defectBlock(d: ProtocolDefect, photoHeight: number, columns: 1 | 2 | 3): Paragraph[] {
+function defectBlock(
+  d: ProtocolDefect,
+  photoHeight: number,
+  columns: 1 | 2 | 3,
+  details: string,
+): Paragraph[] {
   const { width } = photoBox(columns, photoHeight, d.photos.length);
   const photos = d.photos
     .map((p) => imageRun(p, width, photoHeight))
@@ -378,6 +384,14 @@ function defectBlock(d: ProtocolDefect, photoHeight: number, columns: 1 | 2 | 3)
     .flatMap((r) => [r, new TextRun({ text: ' ', font: FONT })]);
   return [
     new Paragraph({ keepNext: true, children: [run(defectCardTitle(d), { bold: true, size: 8 })] }),
+    ...(details
+      ? [
+          new Paragraph({
+            keepNext: true,
+            children: [new TextRun({ text: details, font: FONT, size: 16, italics: true })],
+          }),
+        ]
+      : []),
     ...(d.defectDescription
       ? [new Paragraph({ keepNext: true, children: [run(d.defectDescription, { size: 8 })] })]
       : []),
@@ -386,7 +400,12 @@ function defectBlock(d: ProtocolDefect, photoHeight: number, columns: 1 | 2 | 3)
 }
 
 /** One defect card: a one-cell table with a thin border that never splits between pages. */
-function defectCard(d: ProtocolDefect, photoHeight: number, columns: 1 | 2 | 3): Table {
+function defectCard(
+  d: ProtocolDefect,
+  photoHeight: number,
+  columns: 1 | 2 | 3,
+  details: string,
+): Table {
   const width = Math.floor((CONTENT_WIDTH - (columns - 1) * mm(2)) / columns);
   const thin = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
   return table(
@@ -396,7 +415,7 @@ function defectCard(d: ProtocolDefect, photoHeight: number, columns: 1 | 2 | 3):
         cantSplit: true,
         children: [
           new TableCell({
-            children: defectBlock(d, photoHeight, columns),
+            children: defectBlock(d, photoHeight, columns, details),
             borders: { top: thin, bottom: thin, left: thin, right: thin },
             margins: { top: mm(0.8), bottom: mm(0.8), left: mm(1), right: mm(1) },
             width: { size: width, type: WidthType.DXA },
@@ -517,7 +536,10 @@ export async function renderProtocolDocx(
         );
       }
       for (const d of place.defects) {
-        defects.push(defectCard(d, layout.photoHeight, layout.defectColumns), gap());
+        defects.push(
+          defectCard(d, layout.photoHeight, layout.defectColumns, defectCardDetails(data, d)),
+          gap(),
+        );
       }
     }
   }
