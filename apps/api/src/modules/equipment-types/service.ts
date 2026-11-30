@@ -45,6 +45,7 @@ function toDto(row: Row, count: number): EquipmentType {
     defaultIntervalMonths: row.defaultIntervalMonths,
     protocolTemplate: row.protocolTemplate,
     protocolIntro: row.protocolIntro,
+    protocolCategory: row.protocolCategory,
     riskLevels: row.riskLevels,
     checklist: row.checklist,
     formIssueDate: row.formIssueDate,
@@ -317,6 +318,7 @@ export function createEquipmentTypesService(db: Db) {
           defaultIntervalMonths: t.defaultIntervalMonths,
           protocolTemplate: t.protocolTemplate,
           protocolIntro: t.protocolIntro,
+          protocolCategory: t.protocolCategory,
           riskLevels: t.riskLevels,
           checklist: t.checklist,
           formIssueDate: t.formIssueDate,
@@ -398,6 +400,7 @@ export function createEquipmentTypesService(db: Db) {
           defaultIntervalMonths: preset.defaultIntervalMonths,
           protocolTemplate: preset.protocolTemplate,
           protocolIntro: preset.protocolIntro,
+          protocolCategory: preset.protocolCategory ?? null,
           riskLevels: preset.riskLevels ?? false,
           checklist: preset.checklist ?? [],
         };

@@ -164,6 +164,8 @@ export const equipmentTypeSchema = z.object({
   protocolTemplate: z.string(),
   /** Text right after the table with the dates ("Dne … byla provedena kontrola …"). */
   protocolIntro: z.string(),
+  /** Printed in the protocol instead of the name; types of one category are printed together. */
+  protocolCategory: z.string().nullable(),
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels: z.boolean(),
   /** Check points answered ANO / NE on every item in the field (ADR-0021). */
@@ -183,6 +185,7 @@ const equipmentTypeFields = {
   defaultIntervalMonths: z.number().int().min(1).max(120),
   protocolTemplate: z.string().max(20_000),
   protocolIntro: z.string().max(20_000),
+  protocolCategory: z.string().trim().max(100).nullable(),
   riskLevels: z.boolean(),
   checklist: checklistSchema,
   formIssueDate: isoDate.nullable(),
@@ -192,6 +195,7 @@ export const createEquipmentTypeSchema = z.union([
     id: idSchema.optional(),
     ...equipmentTypeFields,
     protocolIntro: equipmentTypeFields.protocolIntro.default(''),
+    protocolCategory: equipmentTypeFields.protocolCategory.default(null),
     riskLevels: equipmentTypeFields.riskLevels.default(false),
     checklist: equipmentTypeFields.checklist.default([]),
     formIssueDate: equipmentTypeFields.formIssueDate.default(null),
@@ -207,6 +211,7 @@ export const createEquipmentTypeSchema = z.union([
 export const equipmentTypeSettingsSchema = z.object({
   ...equipmentTypeFields,
   protocolIntro: equipmentTypeFields.protocolIntro.default(''),
+  protocolCategory: equipmentTypeFields.protocolCategory.default(null),
   checklist: equipmentTypeFields.checklist.default([]),
   formIssueDate: equipmentTypeFields.formIssueDate.default(null),
 });

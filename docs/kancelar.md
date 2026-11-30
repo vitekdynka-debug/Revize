@@ -216,6 +216,10 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         v Hale C1“. Typ vybavení se nemění; _Vrátit text typu_ vrátí původní znění. Jde to jen
         u otevřené kontroly. Značka `{{provozovna}}` vypíše název provozovny, `{{pracoviste}}`
         haly z umístění artiklů.
+      - **Kategorie v protokolu** (u typu vybavení): typy se stejnou kategorií se v protokolu
+        vypíšou dohromady pod jejím názvem – jedna tabulka, jeden úvod, sečtené počty. Ruční
+        vozíky, rudly a kontejnery mají kategorii _Technické vybavení – ostatní_, v evidenci
+        zůstávají zvlášť a u artiklů v tabulce je dál jejich vlastní popis.
       - Protokol s **více typy** má jeden společný úvod (typy s počty kusů, všechna pracoviště,
         fotka nálepky jednou), ne úvod každého typu pod sebou. V náhledu se upravuje jako
         _Úvodní text tohoto protokolu – všechny typy_. Protokol jednoho typu má úvod toho typu.

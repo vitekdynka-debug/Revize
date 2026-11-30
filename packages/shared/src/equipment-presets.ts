@@ -21,6 +21,8 @@ export interface EquipmentTypePreset {
   protocolTemplate: string;
   /** Text printed right after the table with the dates ("Dne … byla provedena kontrola …"). */
   protocolIntro: string;
+  /** Printed in the protocol instead of the name (types of one category together). */
+  protocolCategory?: string;
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels?: boolean;
   /** Check points answered ANO / NE in the field (ADR-0021). */
@@ -292,11 +294,15 @@ const INTROS = {
   mobile_scaffold: introText('pojízdných lešení', 'pojízdných lešení', true),
   ppe: introText('osobních ochranných pracovních prostředků', 'kusů OOPP', false),
   pallet_truck: introText('paletových vozíků', 'paletových vozíků', true),
-  hand_truck: introText('ručních vozíků a rudlů', 'ručních vozíků a rudlů', true),
+  // Printed together as "Technické vybavení – ostatní": the text for workplace equipment.
+  hand_truck: MOBILE_EQUIPMENT_INTRO,
   rail_trolley: introText('kolejových vozíků', 'kolejových vozíků', true),
-  roll_container: introText('rollkontejnerů', 'rollkontejnerů', true),
+  roll_container: MOBILE_EQUIPMENT_INTRO,
   other_equipment: MOBILE_EQUIPMENT_INTRO,
 } as const;
+
+/** The super-category of carts and other workplace equipment in protocols. */
+export const OTHER_EQUIPMENT_CATEGORY = 'Technické vybavení – ostatní';
 
 /** Sample introductions offered in the type editor ("Vložit vzorový text"). */
 export const PROTOCOL_INTRO_SAMPLES: { key: string; label: string; text: string }[] = [
@@ -785,6 +791,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: HAND_TRUCK_PROTOCOL,
     protocolIntro: INTROS.hand_truck,
+    protocolCategory: OTHER_EQUIPMENT_CATEGORY,
   },
   {
     key: 'rail_trolley',
@@ -805,6 +812,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: ROLL_CONTAINER_PROTOCOL,
     protocolIntro: INTROS.roll_container,
+    protocolCategory: OTHER_EQUIPMENT_CATEGORY,
   },
   {
     key: 'other_equipment',

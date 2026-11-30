@@ -182,4 +182,7 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
   `equipment_type.protocol_intro` printed right after the dates (`protocolIntros`), library
   samples `PROTOCOL_INTRO_SAMPLES`, existing types backfilled by name in migration 0022; edited
   per inspection in the protocol preview (`inspection.protocol_intros`, `GET|PUT …/protocol-intros`).
+- Protocol category (ADR-0025): `equipment_type.protocol_category`; protocol sections are built per
+  category (one table/intro, counts added up), protocols.zip per category; carts in the library
+  and existing cart types (migration 0024) → "Technické vybavení – ostatní".
 - Next: M1 decision PWA vs Capacitor.

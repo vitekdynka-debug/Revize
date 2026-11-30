@@ -178,6 +178,11 @@ export const equipmentType = pgTable(
     /** Printed right after the table with the dates (ADR-0024). */
     protocolIntro: text('protocol_intro').notNull().default(''),
     /**
+     * Category printed in the protocol instead of the type's name; types of one category share a
+     * table and an introduction (carts → "Technické vybavení – ostatní"). Null = the name.
+     */
+    protocolCategory: text('protocol_category'),
+    /**
      * Defects rated by the risk levels of ČSN EN 15635 (green/yellow/red; racks). Without it the
      * result is just fit / unfit (a defect = unfit, taken out of service).
      */

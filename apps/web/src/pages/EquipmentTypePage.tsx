@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Autocomplete,
   Alert,
   Badge,
   Breadcrumbs,
@@ -28,6 +29,7 @@ import {
   FIELD_KINDS,
   FIELD_KIND_LABELS,
   fieldDefinitionsSchema,
+  OTHER_EQUIPMENT_CATEGORY,
   PROTOCOL_INTRO_SAMPLES,
   PROTOCOL_PLACEHOLDERS,
   fillProtocolTemplate,
@@ -45,6 +47,7 @@ import { AnchorLink } from '../components/links.js';
 import {
   useConversionPreview,
   useEquipmentType,
+  useEquipmentTypes,
   useMe,
   useUpdateEquipmentType,
 } from '../api/hooks.js';
@@ -183,6 +186,17 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
   const [intro, setIntro] = useState(type.protocolIntro);
   const [riskLevels, setRiskLevels] = useState(type.riskLevels);
   const [formIssueDate, setFormIssueDate] = useState(type.formIssueDate ?? '');
+  const [category, setCategory] = useState(type.protocolCategory ?? '');
+  const allTypes = useEquipmentTypes(true);
+  // Categories in use and the other types' names (an umbrella type such as "… ostatní").
+  const categoryOptions = [
+    ...new Set(
+      [
+        OTHER_EQUIPMENT_CATEGORY,
+        ...(allTypes.data ?? []).flatMap((t) => [t.protocolCategory ?? '', t.name]),
+      ].filter((c) => c && c !== type.name),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'cs'));
   const [checklist, setChecklist] = useState<ChecklistItem[]>(type.checklist);
   const savedCheckKeys = useMemo(() => new Set(type.checklist.map((c) => c.key)), [type.checklist]);
   const [checklistErrors, setChecklistErrors] = useState<Record<string, string>>({});
@@ -268,6 +282,7 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         riskLevels,
         checklist: checklistParsed.data,
         formIssueDate: formIssueDate || null,
+        protocolCategory: category.trim() || null,
         fieldDefinitions: parsed.data,
       },
       {
@@ -395,6 +410,15 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
             disabled={!canWrite}
             value={formIssueDate}
             onChange={setFormIssueDate}
+          />
+          <Autocomplete
+            label="Kategorie v protokolu"
+            description="V protokolu se typ vypíše pod tímto názvem; typy se stejnou kategorií mají společnou tabulku a úvod (např. ruční vozíky → Technické vybavení – ostatní). Prázdné = název typu."
+            placeholder={type.name}
+            data={categoryOptions}
+            disabled={!canWrite}
+            value={category}
+            onChange={setCategory}
           />
         </SimpleGrid>
         <Switch

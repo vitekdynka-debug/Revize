@@ -635,3 +635,62 @@ describe('only defective equipment in the protocol', () => {
     ).toBe('inspection_closed');
   }, 60_000);
 });
+
+describe('protocol categories', () => {
+  it('prints carts as "Technické vybavení – ostatní": one table, counts added up', async () => {
+    const created = await Promise.all(
+      ['hand_truck', 'roll_container'].map(async (presetKey) => {
+        const res = await api('POST', '/api/equipment-types', {
+          presetKey,
+          name: `Vozík ${presetKey}`,
+        });
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string; name: string; protocolCategory: string | null }>();
+      }),
+    );
+    expect(created.map((t) => t.protocolCategory)).toEqual([
+      'Technické vybavení – ostatní',
+      'Technické vybavení – ostatní',
+    ]);
+    for (const [index, type] of created.entries()) {
+      const res = await api('POST', '/api/items', {
+        siteId,
+        locationId: null,
+        equipmentTypeId: type.id,
+        itemNumber: null,
+        designation: `VOZ-${index}`,
+        fieldValues: {},
+      });
+      expect(res.statusCode, res.body).toBe(201);
+    }
+    const id = newId();
+    await api('PUT', `/api/inspections/${id}`, {
+      siteId,
+      inspectionDate: '2026-11-03',
+      equipmentTypeIds: created.map((t) => t.id),
+    });
+    const items = (await api('GET', `/api/inspections/${id}/items`)).json<{ id: string }[]>();
+    for (const item of items)
+      await api('PUT', `/api/inspections/${id}/results/${item.id}`, result('ok'));
+    await api('PUT', `/api/inspections/${id}/checked-counts/${created[0]!.id}`, { count: 40 });
+
+    const html = (
+      await api('GET', `/api/inspections/${id}/protocol.html?items=defects&appendix=auto`)
+    ).body;
+    // One section under the category; the types' own names are not section titles.
+    expect(html).toContain('Technické vybavení se závadou – Technické vybavení – ostatní');
+    expect(html).not.toContain('se závadou – Ruční vozík');
+    // 40 entered for hand carts + 1 roll container with a result.
+    expect(html).toContain(
+      'Technické vybavení – ostatní – zkontrolováno celkem 41 ks, v protokolu je uvedeno jen vybavení se závadou (0 ks).',
+    );
+    expect(html.match(/<div class="intro">/g)).toHaveLength(1);
+    expect(html).toContain('kontrola mobilního vybavení pracovišť');
+
+    // One protocol for the category in the ZIP of protocols per type.
+    const zip = await api('GET', `/api/inspections/${id}/protocols.zip`);
+    expect(Object.keys(unzipSync(new Uint8Array(zip.rawPayload)))).toEqual([
+      'protokol-Provozovna-Brno-2026-11-03-Technicke-vybaveni-ostatni.pdf',
+    ]);
+  }, 60_000);
+});

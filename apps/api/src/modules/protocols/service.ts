@@ -245,52 +245,81 @@ export function createProtocolsService(
       technik: inspectors.join(', '),
       datum_pristi_kontroly: czechDate(next),
     });
-    const sections = types
-      .sort((a, b) => a.name.localeCompare(b.name, 'cs'))
-      .map((type) => {
-        // Before closing: the earliest next date of the type's items (each by its interval:
+    // Types of one protocol category ("Technické vybavení – ostatní" for carts, ADR-0025) are
+    // printed as one section: one table, one introduction, their counts added up.
+    const categoryOf = (t: (typeof types)[number]) => t.protocolCategory?.trim() || t.name;
+    const groups = new Map<string, (typeof types)[number][]>();
+    for (const type of [...types].sort((a, b) => a.name.localeCompare(b.name, 'cs'))) {
+      const key = categoryOf(type);
+      groups.set(key, [...(groups.get(key) ?? []), type]);
+    }
+    const sections = [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'cs'))
+      .map(([category, groupTypes]) => {
+        const ids = new Set(groupTypes.map((t) => t.id));
+        const typeOf = (id: string) => groupTypes.find((t) => t.id === id)!;
+        // Before closing: the earliest next date of the items (each by its interval:
         // item → location → site → type).
         const intervals = items
-          .filter((i) => i.equipmentTypeId === type.id)
+          .filter((i) => ids.has(i.equipmentTypeId))
           .map((i) => i.intervalMonths);
         const next =
           inspection.nextInspectionDate ??
           nextInspectionDateOf(
             inspection.inspectionDate,
-            intervals.length ? Math.min(...intervals) : type.defaultIntervalMonths,
+            intervals.length
+              ? Math.min(...intervals)
+              : Math.min(...groupTypes.map((t) => t.defaultIntervalMonths)),
             null,
           );
         nextDates.push(next);
-        const checked = items.filter((i) => i.equipmentTypeId === type.id && i.result);
-        const checkedCount = inspection.checkedCounts[type.id] ?? checked.length;
-        // The halls (first level of the location) where the type was checked, as list items.
+        const checked = items.filter((i) => ids.has(i.equipmentTypeId) && i.result);
+        const checkedCount = groupTypes.reduce(
+          (sum, t) =>
+            sum +
+            (inspection.checkedCounts[t.id] ??
+              checked.filter((i) => i.equipmentTypeId === t.id).length),
+          0,
+        );
+        // The halls (first level of the location) where the types were checked, as list items.
         const places = [
           ...new Set(checked.map((i) => i.locationPath[0]).filter((p): p is string => Boolean(p))),
         ];
         const values = valuesOf(next, checkedCount, places);
-        const text = fillProtocolTemplate(type.protocolTemplate, values);
-        // The introduction edited for this protocol only, else the type's (ADR-0024).
-        const intro = fillProtocolTemplate(introOverrides[type.id] ?? type.protocolIntro, values);
+        const text = [
+          ...new Set(
+            groupTypes.map((t) => fillProtocolTemplate(t.protocolTemplate, values).trim()),
+          ),
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+        // The introduction of the type named like the category (the umbrella type), else of the
+        // first type that has one; edited for this protocol only when overridden (ADR-0024).
+        const lead =
+          groupTypes.find((t) => t.name === category && t.protocolIntro.trim()) ??
+          groupTypes.find((t) => t.protocolIntro.trim()) ??
+          groupTypes[0]!;
+        const intro = fillProtocolTemplate(introOverrides[lead.id] ?? lead.protocolIntro, values);
         const rows: ProtocolItem[] = listed
-          .filter((i) => i.equipmentTypeId === type.id)
+          .filter((i) => ids.has(i.equipmentTypeId))
           .map((i) => ({
             id: i.id,
             itemNumber: i.itemNumber,
             designation: i.designation,
-            typeLabel: itemTypeLabel(type, i.fieldValues),
+            typeLabel: itemTypeLabel(typeOf(i.equipmentTypeId), i.fieldValues),
             location: i.locationPath.join(LOCATION_SEPARATOR),
-            details: displayFields(type.fieldDefinitions, i.fieldValues)
+            details: displayFields(typeOf(i.equipmentTypeId).fieldDefinitions, i.fieldValues)
               .slice(0, DETAIL_FIELDS)
               .map((f) => f.value)
               .join(' · '),
-            ...printedResult(i.result, type.riskLevels),
+            ...printedResult(i.result, typeOf(i.equipmentTypeId).riskLevels),
             photos:
-              (type.riskLevels && i.result?.includeInProtocol === false) ||
+              (typeOf(i.equipmentTypeId).riskLevels && i.result?.includeInProtocol === false) ||
               i.result?.photosInProtocol === false
                 ? []
                 : (photosByItem.get(i.id) ?? []),
           }));
-        return { typeId: type.id, typeName: type.name, text, intro, items: rows, checkedCount };
+        return { typeId: lead.id, typeName: category, text, intro, items: rows, checkedCount };
       });
     // One introduction: the type's, or one common text for several types (ADR-0024).
     const checkedPlaces = [
@@ -564,11 +593,27 @@ export function createProtocolsService(
       const typeIds = [...new Set(items.map((i) => i.equipmentTypeId))].filter(
         (id) => !options.equipmentTypeIds?.length || options.equipmentTypeIds.includes(id),
       );
+      // One protocol per protocol category: carts go with "Technické vybavení – ostatní".
+      const rows = typeIds.length
+        ? await db
+            .select({
+              id: equipmentType.id,
+              name: equipmentType.name,
+              category: equipmentType.protocolCategory,
+            })
+            .from(equipmentType)
+            .where(inArray(equipmentType.id, typeIds))
+        : [];
+      const byCategory = new Map<string, string[]>();
+      for (const row of rows) {
+        const key = row.category?.trim() || row.name;
+        byCategory.set(key, [...(byCategory.get(key) ?? []), row.id]);
+      }
       const files: Record<string, Uint8Array> = {};
       let base = 'protokoly';
-      for (const typeId of typeIds) {
+      for (const ids of byCategory.values()) {
         // One after another: Chromium renders one PDF at a time.
-        const file = await this.pdf(auth, inspectionId, { ...options, equipmentTypeIds: [typeId] });
+        const file = await this.pdf(auth, inspectionId, { ...options, equipmentTypeIds: ids });
         files[file.fileName] = file.data;
         base = file.fileName.replace(/^protokol-/, 'protokoly-').replace(/-[^-]+\.pdf$/, '');
       }
