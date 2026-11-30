@@ -482,7 +482,7 @@ describe('only defective equipment in the protocol', () => {
       version: number;
     }>();
     const text =
-      'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} žebříků.\n\nPracoviště:\n{{pracoviste}}\n\n{{foto_nalepky}}';
+      'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} žebříků.\n\nPracoviště:\n{{pracoviste}}';
     expect(
       (
         await api('PATCH', `/api/equipment-types/${ladderTypeId}`, {
@@ -537,6 +537,13 @@ describe('only defective equipment in the protocol', () => {
     const list = '&appendix=always&columns=itemNumber,note';
     const all = (await api('GET', `/api/inspections/${id}/protocol.html?items=all${list}`)).body;
     expect(all).toContain(`<td>${okNumber}</td>`);
+    expect(all).toContain('Celkem bylo zkontrolováno 199 žebříků.');
+    // The library introduction of the type: right after the table with the dates, before the
+    // instructions.
+    const intro = all.indexOf('<div class="intro">');
+    expect(intro).toBeGreaterThan(all.indexOf('Následnou kontrolu provést'));
+    expect(intro).toBeLessThan(all.indexOf('Pokyny k provádění kontrol'));
+    expect(all).toContain('byla provedena kontrola přenosných žebříků dle ČSN EN 131.');
     expect(all).toContain('Celkem bylo zkontrolováno 199 žebříků.');
     // The halls of the checked items as a list.
     expect(all).toMatch(/<p>Pracoviště:<\/p><ul><li>[^<]+<\/li>/);

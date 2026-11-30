@@ -132,6 +132,7 @@ const FIELD_LABELS: Record<string, string> = {
   fieldValues: 'Hodnoty polí',
   fieldDefinitions: 'Pole typu',
   protocolTemplate: 'Text protokolu',
+  protocolIntro: 'Úvodní text protokolu',
   riskLevels: 'Hodnocení rizika',
   outcome: 'Výsledek',
   severity: 'Úroveň',

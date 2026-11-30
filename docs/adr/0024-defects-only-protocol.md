@@ -34,3 +34,14 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
 
 - Migrace `0021_checked_counts_label_photo` (dva nové sloupce, výchozí hodnoty, nic se nemění).
 - Stejné chování v PDF, náhledu, Wordu i v ukázce v prohlížeči.
+
+## Doplnění 2026-11-30: úvodní text protokolu
+
+- Typ vybavení má **úvodní text** (`equipment_type.protocol_intro`) zvlášť od pokynů ke kontrole:
+  tiskne se hned za tabulkou s datem kontroly (PDF, náhled, Word), pokyny zůstávají na konci.
+  Úvody typů v protokolu se jako pokyny tisknou každý jednou.
+- Knihovna typů obsahuje vzorové úvody (`introText`, text pro mobilní vybavení pracovišť podle
+  uživatele); editor typu je nabízí tlačítkem _Vzorový text…_ (`PROTOCOL_INTRO_SAMPLES`).
+- Migrace `0022_protocol_intro` doplnila vzor stávajícím typům podle názvu (regál, pevný žebřík,
+  žebřík, vázací, ocel, vrata, lešení, OOPP, paletový vozík, vozík/rudl/kontejner/mobilní/ostatní,
+  jinak obecný text). Uživatel ho může upravit nebo smazat.

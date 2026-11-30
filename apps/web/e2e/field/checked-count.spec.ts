@@ -9,7 +9,8 @@ test('only defective equipment: the technician enters the total and the label ph
   const { type } = await createData(page.request, ' počty', 9);
   await page.request.patch(`/api/equipment-types/${type.id}`, {
     data: {
-      protocolTemplate: 'Celkem zkontrolováno {{pocet_zkontrolovanych}} ks.\n\n{{foto_nalepky}}',
+      // The label photo comes from the library introduction of ladders (once).
+      protocolTemplate: 'Celkem zkontrolováno {{pocet_zkontrolovanych}} ks.',
       version: (await (await page.request.get(`/api/equipment-types/${type.id}`)).json()).version,
     },
   });

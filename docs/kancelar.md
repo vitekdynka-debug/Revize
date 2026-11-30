@@ -206,6 +206,11 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         se závadou“. Počet N zadáte v detailu kontroly v části **Fotky kontroly a počty**
         (_Zkontrolováno celkem_; prázdné = počet zkontrolovaných artiklů), zadat ho může i
         technik v terénu.
+      - **Úvodní text protokolu** (u typu vybavení) se tiskne hned za tabulkou s datem
+        kontroly, nad tabulkou vybavení. Tlačítko _Vzorový text…_ nabízí připravené texty
+        (regály, vozíky a mobilní vybavení pracovišť, paletové vozíky, žebříky, pevné žebříky,
+        vázací prostředky, ostatní vybavení). Typy z knihovny ho mají vyplněný, stávající typy
+        dostaly vzor podle názvu. Text _Pokyny k provádění kontrol_ zůstává na konci protokolu.
       - Do textu protokolu u typu vybavení můžete psát značky `{{pocet_zkontrolovanych}}`,
         `{{pracoviste}}` (odrážky s halami) a `{{foto_nalepky}}` (na samostatném řádku: vloží
         fotku nálepky). Fotku nálepky vyfotí technik v terénu, nebo v detailu kontroly označíte

@@ -302,11 +302,13 @@ export function planProtocolLayout(
   warningHeight: number,
   /** The table goes to Příloha 1 even when it fits. */
   forceAppendix = false,
+  /** Height of the types' introductions and the defects-only notes after the dates (mm). */
+  introHeight = 0,
 ): ProtocolLayout {
   const rows = data.sections
     .flatMap((s) => s.items)
     .reduce((sum, i) => sum + tableRowHeight(i, noteLinesOf(i)), 0);
-  const fixed = firstPageFixed(data);
+  const fixed = firstPageFixed(data) + introHeight;
   const inlineTable = fixed + rows <= PAGE.height;
   // Page 1 ends after the table, or after the reference to Příloha 1.
   const firstPage =

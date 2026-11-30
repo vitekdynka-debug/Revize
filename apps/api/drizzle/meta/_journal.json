@@ -155,6 +155,13 @@
       "when": 1796041013148,
       "tag": "0021_checked_counts_label_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796042267987,
+      "tag": "0022_protocol_intro",
+      "breakpoints": true
     }
   ]
 }

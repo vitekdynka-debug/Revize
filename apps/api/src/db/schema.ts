@@ -175,6 +175,8 @@ export const equipmentType = pgTable(
     defaultIntervalMonths: integer('default_interval_months').notNull().default(12),
     /** Text of the inspection protocol section for this type (placeholders allowed). */
     protocolTemplate: text('protocol_template').notNull().default(''),
+    /** Printed right after the table with the dates (ADR-0024). */
+    protocolIntro: text('protocol_intro').notNull().default(''),
     /**
      * Defects rated by the risk levels of ČSN EN 15635 (green/yellow/red; racks). Without it the
      * result is just fit / unfit (a defect = unfit, taken out of service).

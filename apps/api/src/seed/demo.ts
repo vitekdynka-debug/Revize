@@ -79,6 +79,7 @@ export async function seedDemo(db: Db, organizationId: string): Promise<boolean>
         fieldDefinitions: preset.fieldDefinitions,
         defaultIntervalMonths: preset.defaultIntervalMonths,
         protocolTemplate: preset.protocolTemplate,
+        protocolIntro: preset.protocolIntro,
         riskLevels: preset.riskLevels ?? false,
       });
     }

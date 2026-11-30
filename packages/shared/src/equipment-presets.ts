@@ -19,6 +19,8 @@ export interface EquipmentTypePreset {
   defaultIntervalMonths: number;
   fieldDefinitions: FieldDefinition[];
   protocolTemplate: string;
+  /** Text printed right after the table with the dates ("Dne … byla provedena kontrola …"). */
+  protocolIntro: string;
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels?: boolean;
   /** Check points answered ANO / NE in the field (ADR-0021). */
@@ -247,6 +249,70 @@ const basicFields = (capacity?: { key: string; label: string; unit: string }) =>
     { ...common.note(5) },
   ]);
 
+/**
+ * The introduction of a protocol (printed right after the table with the dates): what was
+ * checked, where, how many pieces and, for labelled equipment, the photo of the label.
+ */
+function introText(what: string, pieces: string, labelled: boolean): string {
+  return [
+    `Dne {{datum_kontroly}} byla provedena kontrola ${what}.`,
+    'Byla zkontrolována pracoviště:',
+    '{{pracoviste}}',
+    '',
+    `Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} ${pieces}.`,
+    ...(labelled
+      ? [
+          `Zkontrolované kusy byly označeny nálepkou s vyznačením data příští kontroly a nosnosti:`,
+          '',
+          '{{foto_nalepky}}',
+        ]
+      : []),
+  ].join('\n');
+}
+
+/** The user's text for mobile equipment of workplaces (carts, mobile tables, containers). */
+const MOBILE_EQUIPMENT_INTRO = `Dne {{datum_kontroly}} byla provedena kontrola mobilního vybavení pracovišť: pomocných vozíčků, mobilních montážních stolů a přípravků a mobilních zásobníků na materiál (zařízení opatřená pojezdovými kolečky) a vybavení pracovišť (nábytek, podpěry na materiál, pomocné regály, nářadí a pomůcky).
+Byla zkontrolována pracoviště:
+{{pracoviste}}
+
+Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} mobilních zařízení, pomocných regálů a podpěr na materiál.
+Tyto zkontrolované mobilní prostředky, pomocné regály a podpěry na materiál byly označeny nálepkou s vyznačením data příští kontroly a nosnosti:
+
+{{foto_nalepky}}
+
+Ostatní technické vybavení jako zejména nábytek, nářadí a pomůcky po kontrole označeno nebylo.`;
+
+const INTROS = {
+  portable_ladder: introText('přenosných žebříků dle ČSN EN 131', 'žebříků', true),
+  fixed_ladder: introText('pevných žebříků dle ČSN EN ISO 14122-4', 'pevných žebříků', true),
+  rack: introText('regálových systémů dle ČSN EN 15635', 'regálů', true),
+  lifting_sling: introText('vázacích prostředků', 'vázacích prostředků', false),
+  steel_structure: introText('ocelových konstrukcí', 'ocelových konstrukcí', false),
+  sectional_door: introText('sekčních vrat', 'sekčních vrat', false),
+  mobile_scaffold: introText('pojízdných lešení', 'pojízdných lešení', true),
+  ppe: introText('osobních ochranných pracovních prostředků', 'kusů OOPP', false),
+  pallet_truck: introText('paletových vozíků', 'paletových vozíků', true),
+  hand_truck: introText('ručních vozíků a rudlů', 'ručních vozíků a rudlů', true),
+  rail_trolley: introText('kolejových vozíků', 'kolejových vozíků', true),
+  roll_container: introText('rollkontejnerů', 'rollkontejnerů', true),
+  other_equipment: MOBILE_EQUIPMENT_INTRO,
+} as const;
+
+/** Sample introductions offered in the type editor ("Vložit vzorový text"). */
+export const PROTOCOL_INTRO_SAMPLES: { key: string; label: string; text: string }[] = [
+  { key: 'rack', label: 'Regály', text: INTROS.rack },
+  { key: 'mobile', label: 'Vozíky a mobilní vybavení pracovišť', text: MOBILE_EQUIPMENT_INTRO },
+  { key: 'pallet_truck', label: 'Paletové vozíky', text: INTROS.pallet_truck },
+  { key: 'portable_ladder', label: 'Žebříky', text: INTROS.portable_ladder },
+  { key: 'fixed_ladder', label: 'Pevné žebříky', text: INTROS.fixed_ladder },
+  { key: 'lifting_sling', label: 'Vázací prostředky', text: INTROS.lifting_sling },
+  {
+    key: 'other',
+    label: 'Ostatní technické vybavení',
+    text: introText('technického vybavení', 'kusů technického vybavení', false),
+  },
+];
+
 export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
   {
     key: 'portable_ladder',
@@ -327,6 +393,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
       { ...common.note(12) },
     ]),
     protocolTemplate: LADDER_PROTOCOL,
+    protocolIntro: INTROS.portable_ladder,
   },
   {
     key: 'fixed_ladder',
@@ -386,6 +453,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
       { ...common.note(9) },
     ]),
     protocolTemplate: FIXED_LADDER_PROTOCOL,
+    protocolIntro: INTROS.fixed_ladder,
   },
   {
     key: 'rack',
@@ -494,6 +562,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
       ...rackCommon(15),
     ]),
     protocolTemplate: RACK_PROTOCOL,
+    protocolIntro: INTROS.rack,
   },
   {
     key: 'lifting_sling',
@@ -587,6 +656,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
       { ...common.note(12) },
     ]),
     protocolTemplate: SLING_PROTOCOL,
+    protocolIntro: INTROS.lifting_sling,
   },
   {
     key: 'steel_structure',
@@ -664,6 +734,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
       { ...common.note(10) },
     ]),
     protocolTemplate: STEEL_PROTOCOL,
+    protocolIntro: INTROS.steel_structure,
   },
   {
     key: 'sectional_door',
@@ -673,6 +744,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields(),
     protocolTemplate: SECTIONAL_DOOR_PROTOCOL,
+    protocolIntro: INTROS.sectional_door,
   },
   {
     key: 'mobile_scaffold',
@@ -682,6 +754,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields({ key: 'working_height_m', label: 'Pracovní výška', unit: 'm' }),
     protocolTemplate: SCAFFOLD_PROTOCOL,
+    protocolIntro: INTROS.mobile_scaffold,
   },
   {
     key: 'ppe',
@@ -691,6 +764,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields(),
     protocolTemplate: PPE_PROTOCOL,
+    protocolIntro: INTROS.ppe,
   },
   {
     key: 'pallet_truck',
@@ -700,6 +774,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: PALLET_TRUCK_PROTOCOL,
+    protocolIntro: INTROS.pallet_truck,
   },
   {
     key: 'hand_truck',
@@ -709,6 +784,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: HAND_TRUCK_PROTOCOL,
+    protocolIntro: INTROS.hand_truck,
   },
   {
     key: 'rail_trolley',
@@ -718,6 +794,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: RAIL_TROLLEY_PROTOCOL,
+    protocolIntro: INTROS.rail_trolley,
   },
   {
     key: 'roll_container',
@@ -727,6 +804,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields({ key: 'capacity_kg', label: 'Nosnost', unit: 'kg' }),
     protocolTemplate: ROLL_CONTAINER_PROTOCOL,
+    protocolIntro: INTROS.roll_container,
   },
   {
     key: 'other_equipment',
@@ -736,6 +814,7 @@ export const EQUIPMENT_TYPE_PRESETS: EquipmentTypePreset[] = [
     defaultIntervalMonths: 12,
     fieldDefinitions: basicFields(),
     protocolTemplate: OTHER_PROTOCOL,
+    protocolIntro: INTROS.other_equipment,
   },
 ];
 

@@ -245,7 +245,7 @@ export function createProtocolsService(
         const checkedCount = inspection.checkedCounts[type.id] ?? checked.length;
         // The halls (first level of the location) where the type was checked, as list items.
         const places = [...new Set(checked.map((i) => i.locationPath[0]).filter(Boolean))];
-        const text = fillProtocolTemplate(type.protocolTemplate, {
+        const values = {
           pocet_zkontrolovanych: String(checkedCount),
           pracoviste: places.map((place) => `• ${place}`).join('\n'),
           firma: org.name,
@@ -254,7 +254,9 @@ export function createProtocolsService(
           datum_kontroly: daysText,
           technik: inspectors.join(', '),
           datum_pristi_kontroly: czechDate(next),
-        });
+        };
+        const text = fillProtocolTemplate(type.protocolTemplate, values);
+        const intro = fillProtocolTemplate(type.protocolIntro, values);
         const rows: ProtocolItem[] = listed
           .filter((i) => i.equipmentTypeId === type.id)
           .map((i) => ({
@@ -274,7 +276,7 @@ export function createProtocolsService(
                 ? []
                 : (photosByItem.get(i.id) ?? []),
           }));
-        return { typeName: type.name, text, items: rows, checkedCount };
+        return { typeName: type.name, text, intro, items: rows, checkedCount };
       });
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead

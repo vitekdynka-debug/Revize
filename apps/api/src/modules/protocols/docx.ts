@@ -19,6 +19,7 @@ import {
   SEVERITY_GROUP_TITLE,
   defectGroupMeaning,
   protocolNoteLines,
+  protocolIntros,
   protocolTexts,
   safeToOperate,
   type ProtocolData,
@@ -428,6 +429,10 @@ export async function renderProtocolDocx(
         ]),
     heading('Protokol o kontrole technického vybavení'),
     infoTable(data),
+    ...protocolIntros(data).flatMap((t) => [
+      new Paragraph({ spacing: { before: mm(3) }, children: [] }),
+      ...protocolText(t, data.labelPhotos),
+    ]),
     ...defectsOnlyNotes(data).map(
       (note) =>
         new Paragraph({ spacing: { before: mm(2) }, children: [run(note, { bold: true })] }),

@@ -162,6 +162,8 @@ export const equipmentTypeSchema = z.object({
   fieldDefinitions: fieldDefinitionsSchema,
   defaultIntervalMonths: z.number().int(),
   protocolTemplate: z.string(),
+  /** Text right after the table with the dates ("Dne … byla provedena kontrola …"). */
+  protocolIntro: z.string(),
   /** Defects rated green/yellow/red after ČSN EN 15635 (racks); otherwise fit / unfit. */
   riskLevels: z.boolean(),
   /** Check points answered ANO / NE on every item in the field (ADR-0021). */
@@ -180,6 +182,7 @@ const equipmentTypeFields = {
   fieldDefinitions: fieldDefinitionsSchema,
   defaultIntervalMonths: z.number().int().min(1).max(120),
   protocolTemplate: z.string().max(20_000),
+  protocolIntro: z.string().max(20_000),
   riskLevels: z.boolean(),
   checklist: checklistSchema,
   formIssueDate: isoDate.nullable(),
@@ -188,6 +191,7 @@ export const createEquipmentTypeSchema = z.union([
   z.object({
     id: idSchema.optional(),
     ...equipmentTypeFields,
+    protocolIntro: equipmentTypeFields.protocolIntro.default(''),
     riskLevels: equipmentTypeFields.riskLevels.default(false),
     checklist: equipmentTypeFields.checklist.default([]),
     formIssueDate: equipmentTypeFields.formIssueDate.default(null),
@@ -202,6 +206,7 @@ export const createEquipmentTypeSchema = z.union([
 /** The settings of one type as exported (no ids: imported by name into another instance). */
 export const equipmentTypeSettingsSchema = z.object({
   ...equipmentTypeFields,
+  protocolIntro: equipmentTypeFields.protocolIntro.default(''),
   checklist: equipmentTypeFields.checklist.default([]),
   formIssueDate: equipmentTypeFields.formIssueDate.default(null),
 });

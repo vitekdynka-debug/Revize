@@ -6,6 +6,7 @@ import {
   Button,
   Group,
   List,
+  Menu,
   Modal,
   MultiSelect,
   NumberInput,
@@ -27,6 +28,7 @@ import {
   FIELD_KINDS,
   FIELD_KIND_LABELS,
   fieldDefinitionsSchema,
+  PROTOCOL_INTRO_SAMPLES,
   PROTOCOL_PLACEHOLDERS,
   fillProtocolTemplate,
   kindChanges,
@@ -66,7 +68,104 @@ const SAMPLE = {
   datum_kontroly: formatDate(new Date().toISOString()),
   technik: 'Jan Technik',
   datum_pristi_kontroly: formatDate(new Date(Date.now() + 365 * 864e5).toISOString()),
+  pocet_zkontrolovanych: '199',
+  pracoviste: '• Hala A\n• Hala B',
+  foto_nalepky: '[fotka nálepky]',
 };
+
+/** A protocol text with placeholder buttons, optional sample texts and a preview. */
+function ProtocolTextEditor({
+  title,
+  description,
+  label,
+  value,
+  onChange,
+  canWrite,
+  samples,
+}: {
+  title: string;
+  description: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  canWrite: boolean;
+  samples?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const insertPlaceholder = (key: string) => {
+    const el = ref.current;
+    const token = `{{${key}}}`;
+    const at = el?.selectionStart ?? value.length;
+    onChange(value.slice(0, at) + token + value.slice(el?.selectionEnd ?? at));
+    requestAnimationFrame(() => el?.focus());
+  };
+  return (
+    <Paper withBorder p="md">
+      <Title order={4}>{title}</Title>
+      <Text size="sm" c="dimmed" mb="xs">
+        {description}
+      </Text>
+      {canWrite && (
+        <Group gap="xs" mb="xs">
+          <Text size="sm" c="dimmed">
+            Vložit:
+          </Text>
+          {PROTOCOL_PLACEHOLDERS.map(([key, placeholder]) => (
+            <Button
+              key={key}
+              size="compact-xs"
+              variant="light"
+              onClick={() => insertPlaceholder(key)}
+            >
+              {placeholder}
+            </Button>
+          ))}
+          {samples && (
+            <Menu>
+              <Menu.Target>
+                <Button size="compact-xs" variant="outline">
+                  Vzorový text…
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {PROTOCOL_INTRO_SAMPLES.map((sample) => (
+                  <Menu.Item
+                    key={sample.key}
+                    onClick={() => {
+                      if (!value.trim() || window.confirm('Nahradit současný text vzorovým?'))
+                        onChange(sample.text);
+                    }}
+                  >
+                    {sample.label}
+                  </Menu.Item>
+                ))}
+              </Menu.Dropdown>
+            </Menu>
+          )}
+        </Group>
+      )}
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <Textarea
+          ref={ref}
+          autosize
+          minRows={samples ? 6 : 8}
+          disabled={!canWrite}
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.currentTarget.value)}
+        />
+        <Paper bg="gray.0" p="sm">
+          <Text size="xs" c="dimmed" mb={4}>
+            Náhled s ukázkovými údaji
+          </Text>
+          <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+            {fillProtocolTemplate(value, SAMPLE)}
+          </Text>
+        </Paper>
+      </SimpleGrid>
+    </Paper>
+  );
+}
 
 const kindOptions = FIELD_KINDS.map((k) => ({ value: k, label: FIELD_KIND_LABELS[k] }));
 
@@ -81,6 +180,7 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
   const [name, setName] = useState(type.name);
   const [interval, setInterval] = useState<number>(type.defaultIntervalMonths);
   const [template, setTemplate] = useState(type.protocolTemplate);
+  const [intro, setIntro] = useState(type.protocolIntro);
   const [riskLevels, setRiskLevels] = useState(type.riskLevels);
   const [formIssueDate, setFormIssueDate] = useState(type.formIssueDate ?? '');
   const [checklist, setChecklist] = useState<ChecklistItem[]>(type.checklist);
@@ -89,7 +189,6 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
   const [fields, setFields] = useState<DraftField[]>(() => toDraft(type));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
-  const templateRef = useRef<HTMLTextAreaElement>(null);
 
   const definitions = useMemo<FieldDefinition[]>(
     () =>
@@ -123,13 +222,6 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         keyTouched: false,
       },
     ]);
-  const insertPlaceholder = (key: string) => {
-    const el = templateRef.current;
-    const token = `{{${key}}}`;
-    const at = el?.selectionStart ?? template.length;
-    setTemplate((t) => t.slice(0, at) + token + t.slice(el?.selectionEnd ?? at));
-    requestAnimationFrame(() => el?.focus());
-  };
 
   const [conversion, setConversion] = useState<ConversionSummary[] | null>(null);
   const preview = useConversionPreview();
@@ -172,6 +264,7 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         name,
         defaultIntervalMonths: interval,
         protocolTemplate: template,
+        protocolIntro: intro,
         riskLevels,
         checklist: checklistParsed.data,
         formIssueDate: formIssueDate || null,
@@ -517,47 +610,23 @@ function Editor({ type, canWrite }: { type: EquipmentType; canWrite: boolean }) 
         )}
       </Paper>
 
-      <Paper withBorder p="md">
-        <Title order={4} mb="xs">
-          Text protokolu
-        </Title>
-        {canWrite && (
-          <Group gap="xs" mb="xs">
-            <Text size="sm" c="dimmed">
-              Vložit:
-            </Text>
-            {PROTOCOL_PLACEHOLDERS.map(([key, label]) => (
-              <Button
-                key={key}
-                size="compact-xs"
-                variant="light"
-                onClick={() => insertPlaceholder(key)}
-              >
-                {label}
-              </Button>
-            ))}
-          </Group>
-        )}
-        <SimpleGrid cols={{ base: 1, md: 2 }}>
-          <Textarea
-            ref={templateRef}
-            autosize
-            minRows={8}
-            disabled={!canWrite}
-            aria-label="Text protokolu"
-            value={template}
-            onChange={(e) => setTemplate(e.currentTarget.value)}
-          />
-          <Paper bg="gray.0" p="sm">
-            <Text size="xs" c="dimmed" mb={4}>
-              Náhled s ukázkovými údaji
-            </Text>
-            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-              {fillProtocolTemplate(template, SAMPLE)}
-            </Text>
-          </Paper>
-        </SimpleGrid>
-      </Paper>
+      <ProtocolTextEditor
+        title="Úvodní text protokolu"
+        description="Tiskne se hned za tabulkou s datem kontroly. Vzorový text vložíte tlačítkem, upravit ho můžete libovolně."
+        label="Úvodní text protokolu"
+        value={intro}
+        onChange={setIntro}
+        canWrite={canWrite}
+        samples
+      />
+      <ProtocolTextEditor
+        title="Pokyny k provádění kontrol"
+        description="Tiskne se na konci protokolu v části Pokyny k provádění kontrol."
+        label="Text protokolu"
+        value={template}
+        onChange={setTemplate}
+        canWrite={canWrite}
+      />
 
       <Paper withBorder p="md">
         <Title order={4} mb="xs">

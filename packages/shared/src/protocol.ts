@@ -175,6 +175,8 @@ export interface ProtocolSection {
   items: ProtocolItem[];
   /** Pieces of the type checked in the inspection (entered, else the items with a result). */
   checkedCount?: number;
+  /** Introduction of the type, filled in: printed right after the table with the dates. */
+  intro?: string;
 }
 
 export interface ProtocolData {
@@ -521,6 +523,8 @@ export function protocolLayout(data: ProtocolData): ProtocolLayout & { useAppend
     groups,
     warningHeight(data),
     data.forceAppendix,
+    protocolIntros(data).reduce((sum, text) => sum + textHeight(text, data) + 2, 0) +
+      defectsOnlyNotes(data).length * 6,
   );
   const useAppendix = Boolean(
     data.appendix?.columns.length && (data.forceAppendix || !layout.inlineTable),
@@ -531,32 +535,37 @@ export function protocolLayout(data: ProtocolData): ProtocolLayout & { useAppend
 /** The types' texts are printed at 8 pt (the estimate above is for 9 pt). */
 const TEXT_SCALE = 0.85;
 
+/** Estimated height of a protocol text at 9 pt (mm). */
+function textHeight(text: string, data: ProtocolData): number {
+  return parseProtocolText(text).reduce((h, b) => {
+    if (b.kind === 'h') return h + 6;
+    if (b.kind === 'img') return h + (data.labelPhotos?.length ? LABEL_PHOTO_HEIGHT + 3 : 0);
+    if (b.kind === 'p') return h + linesOf(b.text, PAGE.width) * 3.75 + 2;
+    return (
+      h +
+      b.items.reduce(
+        (n, i) =>
+          n +
+          linesOf(i.text, PAGE.width - 6) * 3.75 +
+          i.sub.reduce((m, t) => m + linesOf(t, PAGE.width - 14) * 3.75, 0),
+        0,
+      )
+    );
+  }, 0);
+}
+
 /** Estimated height of the warning, signatures, statements and the types' texts (mm). */
 function warningHeight(data: ProtocolData): number {
   const textBlocks = [...protocolTexts(data), data.company.footer].filter(Boolean);
-  const texts = textBlocks.reduce(
-    (sum, text) =>
-      sum +
-      parseProtocolText(text).reduce((h, b) => {
-        if (b.kind === 'h') return h + 6;
-        if (b.kind === 'img') return h + (data.labelPhotos?.length ? LABEL_PHOTO_HEIGHT + 3 : 0);
-        if (b.kind === 'p') return h + linesOf(b.text, PAGE.width) * 3.75 + 2;
-        return (
-          h +
-          b.items.reduce(
-            (n, i) =>
-              n +
-              linesOf(i.text, PAGE.width - 6) * 3.75 +
-              i.sub.reduce((m, t) => m + linesOf(t, PAGE.width - 14) * 3.75, 0),
-            0,
-          )
-        );
-      }, 0),
-    0,
-  );
+  const texts = textBlocks.reduce((sum, text) => sum + textHeight(text, data), 0);
   const statements = PROTOCOL_STATEMENTS.reduce((h, t) => h + linesOf(t, PAGE.width - 6) * 3.75, 0);
   return 20 + 30 + statements + 4 + (textBlocks.length ? 11 : 0) + texts * TEXT_SCALE;
 }
+
+/** Introductions of the types in the protocol, each once (after the table with the dates). */
+export const protocolIntros = (data: ProtocolData) => [
+  ...new Set(data.sections.map((s) => (s.intro ?? '').trim()).filter(Boolean)),
+];
 
 /** Texts of the types in the protocol, each once (all racks share one text). */
 export const protocolTexts = (data: ProtocolData) => [
@@ -663,6 +672,8 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .label-photos { display: flex; flex-wrap: wrap; gap: 2mm; margin: 1mm 0 2mm; break-inside: avoid; page-break-inside: avoid; }
 .label-photos img { border: 0.5pt solid #000; }
 .count-note { margin: 2mm 0; font-weight: 700; }
+.intro { margin: 3mm 0; }
+.intro p { margin: 0 0 1.5mm; }
 .photo-pages { margin-top: 3mm; }
 .appendix { page: appendix; page-break-before: always; }
 .appendix h2 { font-size: 13pt; }
@@ -859,9 +870,11 @@ ${data.final ? '' : '<div class="draft">PŘEDBĚŽNÝ PROTOKOL – kontrola ješ
   <tr><td class="grey">Následnou kontrolu provést nejpozději do</td><td>${czechDate(data.nextInspectionDate)}</td></tr>
   ${data.note ? `<tr><td class="grey">Poznámka</td><td>${escape(data.note)}</td></tr>` : ''}
 </table>
-${defectsOnlyNotes(data)
-  .map((n) => `<p class="count-note">${escape(n)}</p>`)
-  .join('')}${
+${protocolIntros(data)
+  .map((t) => `<div class="intro">${protocolTextHtml(t, data.labelPhotos)}</div>`)
+  .join('')}${defectsOnlyNotes(data)
+    .map((n) => `<p class="count-note">${escape(n)}</p>`)
+    .join('')}${
     layout.useAppendix
       ? `<p class="reference">${escape(appendixReference(data))}</p>`
       : `${tables}\n<p class="small">*nehodící se škrtněte</p>`

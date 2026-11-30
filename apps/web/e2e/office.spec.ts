@@ -112,8 +112,9 @@ test('admin adds "Žebřík" from the library and builds a custom "Regál" type'
   await options.fill('Oboustranný');
   await options.press('Enter');
 
-  await page.getByLabel('Text protokolu').fill('Kontrola regálů u zákazníka ');
-  await page.getByRole('button', { name: 'Zákazník', exact: true }).click();
+  await page.getByLabel('Text protokolu', { exact: true }).fill('Kontrola regálů u zákazníka ');
+  // The placeholder buttons of the second editor (Pokyny k provádění kontrol).
+  await page.getByRole('button', { name: 'Zákazník', exact: true }).last().click();
   await expect(page.getByText('Kontrola regálů u zákazníka Ukázkový sklad s.r.o.')).toBeVisible();
   await page.getByRole('button', { name: 'Uložit změny' }).click();
   await expect(page.getByText('Uloženo')).toBeVisible();
@@ -121,7 +122,7 @@ test('admin adds "Žebřík" from the library and builds a custom "Regál" type'
   // After saving, key and kind are locked; the form preview shows the fields.
   await page.reload();
   await expect(page.getByTestId('field-row').nth(0).getByLabel('Klíč')).toBeDisabled();
-  await expect(page.getByLabel('Text protokolu')).toHaveValue(
+  await expect(page.getByLabel('Text protokolu', { exact: true })).toHaveValue(
     'Kontrola regálů u zákazníka {{zakaznik}}',
   );
   await expect(page.getByText('Verze polí 2', { exact: false })).toBeVisible();
