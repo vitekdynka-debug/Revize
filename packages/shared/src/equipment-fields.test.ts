@@ -200,5 +200,10 @@ describe('itemTypeLabel', () => {
     );
     expect(itemTypeLabel(cart, { subtype: '' })).toBe('Ruční vozík');
     expect(itemTypeLabel(cart, { subtype: 'vozík' })).toBe('Ruční vozík');
+    // Typed with a capital: continues the name in lower case; an abbreviation stays.
+    expect(itemTypeLabel(cart, { subtype: 'S opěrnými tyčemi' })).toBe(
+      'Ruční vozík s opěrnými tyčemi',
+    );
+    expect(itemTypeLabel(cart, { subtype: 'VZV' })).toBe('Ruční vozík VZV');
   });
 });

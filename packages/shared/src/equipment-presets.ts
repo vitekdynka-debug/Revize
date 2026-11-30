@@ -258,7 +258,7 @@ const basicFields = (capacity?: { key: string; label: string; unit: string }) =>
 function introText(what: string, pieces: string, labelled: boolean): string {
   return [
     `Dne {{datum_kontroly}} byla provedena kontrola ${what}.`,
-    'Byla zkontrolována pracoviště:',
+    'Byly zkontrolovány pracoviště:',
     '{{pracoviste}}',
     '',
     `Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} ${pieces}.`,
@@ -274,7 +274,7 @@ function introText(what: string, pieces: string, labelled: boolean): string {
 
 /** The user's text for mobile equipment of workplaces (carts, mobile tables, containers). */
 const MOBILE_EQUIPMENT_INTRO = `Dne {{datum_kontroly}} byla provedena kontrola mobilního vybavení pracovišť: pomocných vozíčků, mobilních montážních stolů a přípravků a mobilních zásobníků na materiál (zařízení opatřená pojezdovými kolečky) a vybavení pracovišť (nábytek, podpěry na materiál, pomocné regály, nářadí a pomůcky).
-Byla zkontrolována pracoviště:
+Byly zkontrolovány pracoviště:
 {{pracoviste}}
 
 Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} mobilních zařízení, pomocných regálů a podpěr na materiál.

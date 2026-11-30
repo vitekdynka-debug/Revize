@@ -28,6 +28,7 @@ import {
   severityOf,
   type InspectionResult,
   itemLabel,
+  itemTypeLabel,
 } from '@revize/shared';
 import {
   IconFileText,
@@ -490,7 +491,7 @@ export function InspectionDetailPage() {
                 {i.itemNumber ?? '–'}
               </Table.Td>
               <Table.Td fw={600}>{i.designation ?? ''}</Table.Td>
-              <Table.Td>{typeName.get(i.equipmentTypeId)}</Table.Td>
+              <Table.Td>{itemTypeLabel(typeById.get(i.equipmentTypeId), i.fieldValues)}</Table.Td>
               <Table.Td>{i.locationPath.join(LOCATION_SEPARATOR) || '–'}</Table.Td>
               <Table.Td>
                 {i.result ? (

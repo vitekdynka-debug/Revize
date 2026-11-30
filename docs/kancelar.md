@@ -220,8 +220,9 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         vypíšou dohromady pod jejím názvem – jedna tabulka, jeden úvod, sečtené počty. Ruční
         vozíky, rudly a kontejnery mají kategorii _Technické vybavení – ostatní_, v evidenci
         zůstávají zvlášť a u artiklů v tabulce je dál jejich vlastní popis.
-      - Protokol s **více typy** má jeden společný úvod (typy s počty kusů, všechna pracoviště,
-        fotka nálepky jednou), ne úvod každého typu pod sebou. V náhledu se upravuje jako
+      - Protokol s **více typy** má jeden úvod: celý úvod hlavní části (technické vybavení –
+        ostatní, jinak prvního typu) a na konci „Dále byla provedena kontrola: • Žebřík – 5 ks“
+        za ostatní typy. V náhledu se upravuje jako
         _Úvodní text tohoto protokolu – všechny typy_. Protokol jednoho typu má úvod toho typu.
       - Do textu protokolu u typu vybavení můžete psát značky `{{pocet_zkontrolovanych}}`,
         `{{pracoviste}}` (odrážky s halami) a `{{foto_nalepky}}` (na samostatném řádku: vloží

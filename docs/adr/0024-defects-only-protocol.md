@@ -49,6 +49,10 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
   (`inspection.protocol_intros`, `{typeId: text}`, `PUT /inspections/:id/protocol-intros/:typeId`,
   null = zpět text typu; jen otevřená kontrola, v historii změn). Uložený text může obsahovat
   značky, vyplní se při tisku.
-- Protokol s více typy má **jeden společný úvod** (`combinedIntroTemplate`: typy s počty,
-  pracoviště všech typů, fotka nálepky, pokud ji má úvod některého typu); upravený se ukládá pod
-  klíčem `all`. Protokol jednoho typu má úvod toho typu (klíč = id typu).
+- Protokol s více typy má **jeden úvod**: celý úvod hlavní sekce (technické vybavení –
+  ostatní, jinak první typ s úvodem) a na konci „Dále byla provedena kontrola: • Žebřík – N ks“
+  za ostatní typy. Obecný text (`combinedIntroTemplate`) jen když žádný typ úvod nemá. Upravený
+  se ukládá pod klíčem `all`. Protokol jednoho typu má úvod toho typu (klíč = id typu).
+- Popis artiklu pod kategorií začíná jeho vlastním typem („Ruční vozík s opěrnými tyčemi ·
+  500 kg“); poznámka u typů vyhovuje / nevyhovuje je jen popis závady (ANO/NE říká zbytek);
+  typ bez vypsaných artiklů nemá tabulku.

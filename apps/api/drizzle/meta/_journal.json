@@ -176,6 +176,13 @@
       "when": 1796045454624,
       "tag": "0024_protocol_category",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796046638070,
+      "tag": "0025_intro_wording",
+      "breakpoints": true
     }
   ]
 }

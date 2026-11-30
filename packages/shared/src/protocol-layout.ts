@@ -45,7 +45,7 @@ function firstPageFixed(data: ProtocolData): number {
   const draft = data.final ? 0 : 10;
   const title = 11;
   const info = 5 * 8.2 + (data.note ? linesOf(data.note, 130) * LINE + 2 : 0);
-  const tableHeaders = data.sections.length * TABLE_HEADERS;
+  const tableHeaders = data.sections.filter((s) => s.items.length).length * TABLE_HEADERS;
   const footnote = 5;
   return draft + title + info + tableHeaders + footnote;
 }
@@ -314,7 +314,7 @@ export function planProtocolLayout(
   const firstPage =
     inlineTable && !forceAppendix
       ? fixed + rows
-      : fixed - data.sections.length * TABLE_HEADERS + 10;
+      : fixed - data.sections.filter((s) => s.items.length).length * TABLE_HEADERS + 10;
   // The warning block keeps together on page 1 only if it fits there whole.
   const warningOnNewPage = firstPage + warningHeight > PAGE.height;
   // Where the defects start: page number and space used on it.

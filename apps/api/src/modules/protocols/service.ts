@@ -1,7 +1,7 @@
 import {
   ALL_TYPES_INTRO_KEY,
   LABEL_PHOTO_HEIGHT,
-  LABEL_PHOTO_PLACEHOLDER,
+  OTHER_EQUIPMENT_CATEGORY,
   combinedIntroTemplate,
   LOCATION_SEPARATOR,
   appendixColumns,
@@ -253,6 +253,25 @@ export function createProtocolsService(
       const key = categoryOf(type);
       groups.set(key, [...(groups.get(key) ?? []), type]);
     }
+    /**
+     * "Popis" of an item: under a category the item's own type comes first ("Ruční vozík
+     * s opěrnými tyčemi · 500 kg"), values already in it are not repeated; under its own type
+     * name the first filled-in fields.
+     */
+    const detailsOf = (
+      type: (typeof types)[number],
+      values: Record<string, unknown>,
+      category: string,
+    ) => {
+      const fields = displayFields(type.fieldDefinitions, values).map((f) => String(f.value));
+      if (category === type.name) return fields.slice(0, DETAIL_FIELDS).join(' · ');
+      const label = itemTypeLabel(type, values);
+      const lower = label.toLocaleLowerCase('cs');
+      return [
+        label,
+        ...fields.filter((v) => !lower.includes(v.toLocaleLowerCase('cs'))).slice(0, DETAIL_FIELDS),
+      ].join(' · ');
+    };
     const sections = [...groups.entries()]
       .sort(([a], [b]) => a.localeCompare(b, 'cs'))
       .map(([category, groupTypes]) => {
@@ -308,10 +327,7 @@ export function createProtocolsService(
             designation: i.designation,
             typeLabel: itemTypeLabel(typeOf(i.equipmentTypeId), i.fieldValues),
             location: i.locationPath.join(LOCATION_SEPARATOR),
-            details: displayFields(typeOf(i.equipmentTypeId).fieldDefinitions, i.fieldValues)
-              .slice(0, DETAIL_FIELDS)
-              .map((f) => f.value)
-              .join(' · '),
+            details: detailsOf(typeOf(i.equipmentTypeId), i.fieldValues, category),
             ...printedResult(i.result, typeOf(i.equipmentTypeId).riskLevels),
             photos:
               (typeOf(i.equipmentTypeId).riskLevels && i.result?.includeInProtocol === false) ||
@@ -330,23 +346,37 @@ export function createProtocolsService(
           .filter(Boolean),
       ),
     ];
+    const combinedValues = valuesOf(
+      [...nextDates].sort()[0] ?? null,
+      sections.reduce((sum, s) => sum + s.checkedCount, 0),
+      checkedPlaces as string[],
+    );
+    // Several sections: the full introduction of the main one (workplace equipment, else the
+    // first with an introduction), with the other types added at its end; one generic text only
+    // when no section has an introduction. Edited for this inspection under `all`.
+    const main =
+      sections.find((s) => s.typeName === OTHER_EQUIPMENT_CATEGORY && s.intro.trim()) ??
+      sections.find((s) => s.intro.trim());
+    const others = sections.filter((s) => s !== main);
     const intro =
-      sections.length > 1
-        ? fillProtocolTemplate(
-            introOverrides[ALL_TYPES_INTRO_KEY] ??
-              combinedIntroTemplate(
-                sections.map((s) => ({ name: s.typeName, count: s.checkedCount })),
-                types.some((t) =>
-                  (introOverrides[t.id] ?? t.protocolIntro).includes(LABEL_PHOTO_PLACEHOLDER),
+      sections.length <= 1
+        ? (sections[0]?.intro ?? '')
+        : introOverrides[ALL_TYPES_INTRO_KEY] !== undefined
+          ? fillProtocolTemplate(introOverrides[ALL_TYPES_INTRO_KEY], combinedValues)
+          : main
+            ? [
+                main.intro.trim(),
+                '',
+                'Dále byla provedena kontrola:',
+                ...others.map((s) => `• ${s.typeName} – ${s.checkedCount} ks`),
+              ].join('\n')
+            : fillProtocolTemplate(
+                combinedIntroTemplate(
+                  sections.map((s) => ({ name: s.typeName, count: s.checkedCount })),
+                  false,
                 ),
-              ),
-            valuesOf(
-              [...nextDates].sort()[0] ?? null,
-              sections.reduce((sum, s) => sum + s.checkedCount, 0),
-              checkedPlaces as string[],
-            ),
-          )
-        : (sections[0]?.intro ?? '');
+                combinedValues,
+              );
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
     // technician's own authorization.

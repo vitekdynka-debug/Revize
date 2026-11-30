@@ -445,10 +445,12 @@ export async function renderProtocolDocx(
           }),
         ]
       : [
-          ...data.sections.flatMap((s) => [
-            new Paragraph({ children: [] }),
-            itemsTable(sectionTableTitle(data, s.typeName), s.items),
-          ]),
+          ...data.sections
+            .filter((s) => s.items.length)
+            .flatMap((s) => [
+              new Paragraph({ children: [] }),
+              itemsTable(sectionTableTitle(data, s.typeName), s.items),
+            ]),
           lines(['*nehodící se škrtněte'], { size: 8 }),
         ]),
     heading('PŘI VÝSLEDKU KONTROLY NEVYHOVUJE', { size: 13, pageBreak: layout.warningOnNewPage }),

@@ -286,7 +286,14 @@ export function itemTypeLabel(
   if (!subtype || base.toLocaleLowerCase('cs').includes(subtype.toLocaleLowerCase('cs'))) {
     return base;
   }
-  return `${base} ${subtype}`;
+  // "S opěrnými tyčemi" reads on after the name: "Ruční vozík s opěrnými tyčemi" (not "VZV…").
+  const first = subtype.charAt(0);
+  const rest = subtype.slice(1);
+  const joined =
+    rest && rest.charAt(0) === rest.charAt(0).toLocaleLowerCase('cs')
+      ? first.toLocaleLowerCase('cs') + rest
+      : subtype;
+  return `${base} ${joined}`;
 }
 
 function kindAndName(typeName: string, kind: string): string {

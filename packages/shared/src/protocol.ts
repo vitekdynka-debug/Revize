@@ -513,6 +513,10 @@ export function defectGroupMeaning(level: DefectLevel): string {
 export function protocolNoteLines(i: ProtocolItem): string[] {
   if (i.outcome === 'unchecked') return ['Nezkontrolováno'];
   if (!isDefect(i.outcome)) return [];
+  // Fit / unfit types: the ANO/NE columns already say it, the note is the description only.
+  if (i.outcome === 'unfit' || i.outcome === 'minor') {
+    return [i.defectDescription || SEVERITY_GROUP_TITLE[i.outcome]];
+  }
   const risk = NOTE_LEVEL[i.outcome];
   return [
     i.defectDescription ? `${i.defectDescription} – ${risk}` : SEVERITY_GROUP_TITLE[i.outcome],
@@ -592,7 +596,7 @@ export function combinedIntroTemplate(
     'Dne {{datum_kontroly}} byla provedena kontrola technického vybavení:',
     ...types.map((t) => `• ${t.name} – ${t.count} ks`),
     '',
-    'Byla zkontrolována pracoviště:',
+    'Byly zkontrolovány pracoviště:',
     '{{pracoviste}}',
     '',
     'Celkem bylo zkontrolováno {{pocet_zkontrolovanych}} kusů technického vybavení.',
@@ -791,7 +795,9 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
     }">NE</td><td>${noteOf(i)}</td></tr>`;
   };
 
+  // A type without listed items (e.g. no defect with only defects listed) has no table.
   const tables = data.sections
+    .filter((s) => s.items.length)
     .map(
       (s) => `
 <table class="items">

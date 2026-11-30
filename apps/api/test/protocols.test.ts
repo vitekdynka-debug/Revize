@@ -209,8 +209,10 @@ describe('organization settings and protocol', () => {
     expect(both).toContain('<h3>Regály</h3>');
     // One common introduction for several types, not one per type below each other.
     expect(both.match(/<div class="intro">/g)).toHaveLength(1);
-    expect(both).toContain('byla provedena kontrola technického vybavení:');
-    expect(both).toMatch(/<li>Regál – \d+ ks<\/li>/);
+    // The full introduction of the first type, the other types added at its end.
+    expect(both).toContain('kontrola regálových systémů dle ČSN EN 15635');
+    expect(both).toContain('Dále byla provedena kontrola:');
+    expect(both).toMatch(/<li>Žebřík – \d+ ks<\/li>/);
     const intros = (
       await api(
         'GET',
@@ -677,15 +679,30 @@ describe('protocol categories', () => {
     const html = (
       await api('GET', `/api/inspections/${id}/protocol.html?items=defects&appendix=auto`)
     ).body;
-    // One section under the category; the types' own names are not section titles.
-    expect(html).toContain('Technické vybavení se závadou – Technické vybavení – ostatní');
-    expect(html).not.toContain('se závadou – Ruční vozík');
+    // No defect yet: no table, only the sentence with the total.
+    expect(html).not.toContain('<table class="items">');
     // 40 entered for hand carts + 1 roll container with a result.
     expect(html).toContain(
       'Technické vybavení – ostatní – zkontrolováno celkem 41 ks, v protokolu je uvedeno jen vybavení se závadou (0 ks).',
     );
     expect(html.match(/<div class="intro">/g)).toHaveLength(1);
     expect(html).toContain('kontrola mobilního vybavení pracovišť');
+
+    // Under the category an item's description starts with its own type; an unfit defect's
+    // note is its description only (ANO/NE says the rest).
+    const cartItem = items[0]!;
+    await api(
+      'PUT',
+      `/api/inspections/${id}/results/${cartItem.id}`,
+      result('defect', { defectDescription: 'Vyosené kolečko', severity: 'red' }),
+    );
+    const listed = (await api('GET', `/api/inspections/${id}/protocol.html?items=defects`)).body;
+    expect(listed).toMatch(/<td>(<strong>VOZ-\d<\/strong> )?Vozík (hand_truck|roll_container)/);
+    expect(listed).toContain('<td>Vyosené kolečko</td>');
+    // One section under the category; the types' own names are not section titles.
+    expect(listed).toContain('Technické vybavení se závadou – Technické vybavení – ostatní');
+    expect(listed).not.toContain('se závadou – Vozík');
+    expect(listed).not.toContain('Vyosené kolečko – nevyhovuje');
 
     // One protocol for the category in the ZIP of protocols per type.
     const zip = await api('GET', `/api/inspections/${id}/protocols.zip`);
