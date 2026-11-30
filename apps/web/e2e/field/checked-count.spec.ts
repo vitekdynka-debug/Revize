@@ -64,4 +64,12 @@ test('only defective equipment: the technician enters the total and the label ph
   // The table: only the defective ladder.
   await expect(preview.getByRole('cell', { name: 'TZ: 90002' })).toBeVisible();
   await expect(preview.getByRole('cell', { name: 'TZ: 90001' })).toHaveCount(0);
+
+  // The introduction edited for this protocol only.
+  await page.getByRole('button', { name: /Úvodní text tohoto protokolu/ }).click();
+  const intro = page.getByLabel('Úvodní text protokolu – Žebřík (terén počty)');
+  await intro.fill('Zkontrolována pracoviště v Hale C1.\n\n{{foto_nalepky}}');
+  await page.getByRole('button', { name: 'Uložit pro tento protokol' }).click();
+  await expect(preview.getByText('Zkontrolována pracoviště v Hale C1.')).toBeVisible();
+  await expect(page.getByText('upraveno')).toBeVisible();
 });

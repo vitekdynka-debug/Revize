@@ -1,0 +1,1 @@
+ALTER TABLE "inspection" ADD COLUMN "protocol_intros" jsonb DEFAULT '{}'::jsonb NOT NULL;

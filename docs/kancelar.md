@@ -211,6 +211,11 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         (regály, vozíky a mobilní vybavení pracovišť, paletové vozíky, žebříky, pevné žebříky,
         vázací prostředky, ostatní vybavení). Typy z knihovny ho mají vyplněný, stávající typy
         dostaly vzor podle názvu. Text _Pokyny k provádění kontrol_ zůstává na konci protokolu.
+      - **Úvodní text tohoto protokolu** (v náhledu protokolu, u každého typu): text předvyplněný
+        údaji této kontroly můžete upravit jen pro ni, např. „Byla zkontrolována pracoviště
+        v Hale C1“. Typ vybavení se nemění; _Vrátit text typu_ vrátí původní znění. Jde to jen
+        u otevřené kontroly. Značka `{{provozovna}}` vypíše název provozovny, `{{pracoviste}}`
+        haly z umístění artiklů.
       - Do textu protokolu u typu vybavení můžete psát značky `{{pocet_zkontrolovanych}}`,
         `{{pracoviste}}` (odrážky s halami) a `{{foto_nalepky}}` (na samostatném řádku: vloží
         fotku nálepky). Fotku nálepky vyfotí technik v terénu, nebo v detailu kontroly označíte

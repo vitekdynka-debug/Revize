@@ -186,6 +186,19 @@ export const checkedCountSchema = z.object({
   count: z.number().int().min(0).max(1_000_000).nullable(),
 });
 
+/** `PUT /inspections/:id/protocol-intros/:equipmentTypeId`: null = the text of the type again. */
+export const protocolIntroSchema = z.object({ text: z.string().max(20_000).nullable() });
+/** `GET /inspections/:id/protocol-intros`: the introductions as this protocol prints them. */
+export const protocolIntroEntrySchema = z.object({
+  equipmentTypeId: idSchema,
+  typeName: z.string(),
+  /** The edited text (placeholders still filled when printed) or the type's text, filled in. */
+  text: z.string(),
+  /** Edited for this inspection. */
+  custom: z.boolean(),
+});
+export type ProtocolIntroEntry = z.infer<typeof protocolIntroEntrySchema>;
+
 /** Purposes of a photo of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`). */
 export const PHOTO_PURPOSES = ['label'] as const;
 export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];

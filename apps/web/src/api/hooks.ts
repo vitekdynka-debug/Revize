@@ -19,6 +19,7 @@ import type {
   Location,
   Organization,
   Photo,
+  ProtocolIntroEntry,
   ServerStatus,
   AuditEntry,
   ClosePreview,
@@ -989,6 +990,36 @@ export const useProtocolHtml = (
     staleTime: 0,
     gcTime: 0,
   });
+
+/** The introductions as this protocol prints them (editable for this inspection only). */
+export const useProtocolIntros = (
+  inspectionId: string,
+  enabled: boolean,
+  equipmentTypeIds: readonly string[] = [],
+) =>
+  useQuery<ProtocolIntroEntry[], ApiRequestError>({
+    queryKey: ['protocol-intros', inspectionId, equipmentTypeIds.join(',')],
+    queryFn: () =>
+      api.get(
+        `/inspections/${inspectionId}/protocol-intros${queryString({
+          equipmentTypeIds: equipmentTypeIds.join(',') || undefined,
+        })}`,
+      ),
+    enabled,
+  });
+
+/** Saves the introduction of one type for this inspection only (null = the type's text). */
+export function useSaveProtocolIntro(inspectionId: string) {
+  const client = useQueryClient();
+  return useMutation<void, ApiRequestError, { equipmentTypeId: string; text: string | null }>({
+    mutationFn: ({ equipmentTypeId, text }) =>
+      api.put(`/inspections/${inspectionId}/protocol-intros/${equipmentTypeId}`, { text }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['protocol-intros', inspectionId] });
+      void client.invalidateQueries({ queryKey: ['protocol', inspectionId] });
+    },
+  });
+}
 
 /** Columns that can be chosen for the protocol appendix. */
 export const useProtocolColumns = (

@@ -1,4 +1,4 @@
-import { idSchema } from '@revize/shared';
+import { idSchema, protocolIntroEntrySchema } from '@revize/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '../../auth/plugin.js';
@@ -147,6 +147,25 @@ export const protocolsRoutes: FastifyPluginAsyncZod<{ protocols: ProtocolsServic
         .header('content-disposition', `attachment; filename="${fileName}"`)
         .send(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
     },
+  );
+  app.get(
+    '/inspections/:id/protocol-intros',
+    {
+      preHandler: read,
+      schema: {
+        tags,
+        summary: 'Úvodní texty protokolu této kontroly (k úpravě jen pro ni)',
+        params,
+        querystring: z.object({ equipmentTypeIds: z.string().max(2000).optional() }),
+        response: { 200: z.array(protocolIntroEntrySchema) },
+      },
+    },
+    (req) =>
+      protocols.intros(
+        authOf(req),
+        req.params.id,
+        (req.query.equipmentTypeIds ?? '').split(',').filter(Boolean),
+      ),
   );
   app.get(
     '/inspections/:id/protocol-columns',

@@ -45,3 +45,7 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
 - Migrace `0022_protocol_intro` doplnila vzor stávajícím typům podle názvu (regál, pevný žebřík,
   žebřík, vázací, ocel, vrata, lešení, OOPP, paletový vozík, vozík/rudl/kontejner/mobilní/ostatní,
   jinak obecný text). Uživatel ho může upravit nebo smazat.
+- Úvodní text jde v náhledu protokolu **upravit jen pro jednu kontrolu**
+  (`inspection.protocol_intros`, `{typeId: text}`, `PUT /inspections/:id/protocol-intros/:typeId`,
+  null = zpět text typu; jen otevřená kontrola, v historii změn). Uložený text může obsahovat
+  značky, vyplní se při tisku.

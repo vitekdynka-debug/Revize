@@ -568,11 +568,43 @@ describe('only defective equipment in the protocol', () => {
     expect(xml).toContain('zkontrolováno celkem 199 ks');
     expect(xml).toContain('<w:drawing>');
 
+    // The introduction can be edited for this protocol only; the type keeps its text.
+    const intros = (await api('GET', `/api/inspections/${id}/protocol-intros`)).json<
+      { equipmentTypeId: string; text: string; custom: boolean }[]
+    >();
+    expect(intros).toHaveLength(1);
+    expect(intros[0]).toMatchObject({ equipmentTypeId: ladderTypeId, custom: false });
+    expect(intros[0]!.text).toContain('Celkem bylo zkontrolováno 199 žebříků.');
+    const edited = await api('PUT', `/api/inspections/${id}/protocol-intros/${ladderTypeId}`, {
+      text: 'Zkontrolována pracoviště v Hale C1: {{pocet_zkontrolovanych}} ks.',
+    });
+    expect(edited.statusCode, edited.body).toBe(204);
+    const own = (await api('GET', `/api/inspections/${id}/protocol.html`)).body;
+    expect(own).toContain('Zkontrolována pracoviště v Hale C1: 199 ks.');
+    expect(own).not.toContain('byla provedena kontrola přenosných žebříků');
+    const type = (await api('GET', `/api/equipment-types/${ladderTypeId}`)).json<{
+      protocolIntro: string;
+    }>();
+    expect(type.protocolIntro).toContain('přenosných žebříků');
+    expect(
+      (await api('GET', `/api/inspections/${id}/protocol-intros`)).json<{ custom: boolean }[]>()[0]!
+        .custom,
+    ).toBe(true);
+    await api('PUT', `/api/inspections/${id}/protocol-intros/${ladderTypeId}`, { text: null });
+    expect((await api('GET', `/api/inspections/${id}/protocol.html`)).body).toContain(
+      'byla provedena kontrola přenosných žebříků',
+    );
+
     // Closed: the count cannot change any more.
     await api('POST', `/api/inspections/${id}/close`, {});
     expect(
       errorCode(
         await api('PUT', `/api/inspections/${id}/checked-counts/${ladderTypeId}`, { count: 5 }),
+      ),
+    ).toBe('inspection_closed');
+    expect(
+      errorCode(
+        await api('PUT', `/api/inspections/${id}/protocol-intros/${ladderTypeId}`, { text: 'x' }),
       ),
     ).toBe('inspection_closed');
   }, 60_000);

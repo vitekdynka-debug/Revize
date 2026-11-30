@@ -9,6 +9,7 @@ import {
   inspectionSchema,
   listInspectionsQuerySchema,
   photosInProtocolSchema,
+  protocolIntroSchema,
   recordResultSchema,
   reopenInspectionSchema,
   startInspectionSchema,
@@ -112,6 +113,28 @@ export const inspectionsRoutes: FastifyPluginAsyncZod<{ inspections: Inspections
       },
     },
     (req) => inspections.recordResult(authOf(req), req.params.id, req.params.itemId, req.body),
+  );
+  app.put(
+    '/inspections/:id/protocol-intros/:equipmentTypeId',
+    {
+      preHandler: perform,
+      schema: {
+        tags,
+        summary: 'Úvodní text protokolu upravený jen pro tuto kontrolu (null = text typu)',
+        params: z.object({ id: idSchema, equipmentTypeId: idSchema }),
+        body: protocolIntroSchema,
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (req, reply) => {
+      await inspections.setProtocolIntro(
+        authOf(req),
+        req.params.id,
+        req.params.equipmentTypeId,
+        req.body.text,
+      );
+      return reply.code(204).send(null);
+    },
   );
   app.put(
     '/inspections/:id/checked-counts/:equipmentTypeId',

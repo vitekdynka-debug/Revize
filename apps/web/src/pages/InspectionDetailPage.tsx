@@ -590,6 +590,7 @@ export function InspectionDetailPage() {
           riskLevels: riskLevels.get(id) ?? true,
         }))}
         opened={dialog === 'protocol'}
+        editable={open && can('inspection.perform')}
         onClose={() => setDialog(null)}
       />
     </Stack>

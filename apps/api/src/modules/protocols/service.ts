@@ -25,6 +25,7 @@ import {
   type ExportType,
   type InspectionItem,
   type ProtocolData,
+  type ProtocolIntroEntry,
   type ProtocolItem,
   itemTypeLabel,
   withCheckedAtColumn,
@@ -156,6 +157,8 @@ export function createProtocolsService(
     hideUnchecked = false,
     /** Only defective equipment in the tables (companies that record only that). */
     defectsOnly = false,
+    /** False: photos stay references (only the texts are wanted, e.g. the intro editor). */
+    withPhotos = true,
   ): Promise<ProtocolData> {
     const inspection = await inspections.get(auth, inspectionId);
     // A protocol of some equipment types contains only their items and their protocol texts.
@@ -223,6 +226,10 @@ export function createProtocolsService(
       return outcome !== 'ok' && outcome !== 'unchecked';
     });
 
+    const [{ protocolIntros: introOverrides } = { protocolIntros: {} }] = await db
+      .select({ protocolIntros: inspectionTable.protocolIntros })
+      .from(inspectionTable)
+      .where(eq(inspectionTable.id, inspectionId));
     const inspectors = inspection.inspectors.map((i) => i.displayName);
     const nextDates: string[] = [];
     const sections = types
@@ -256,7 +263,8 @@ export function createProtocolsService(
           datum_pristi_kontroly: czechDate(next),
         };
         const text = fillProtocolTemplate(type.protocolTemplate, values);
-        const intro = fillProtocolTemplate(type.protocolIntro, values);
+        // The introduction edited for this protocol only, else the type's (ADR-0024).
+        const intro = fillProtocolTemplate(introOverrides[type.id] ?? type.protocolIntro, values);
         const rows: ProtocolItem[] = listed
           .filter((i) => i.equipmentTypeId === type.id)
           .map((i) => ({
@@ -276,7 +284,7 @@ export function createProtocolsService(
                 ? []
                 : (photosByItem.get(i.id) ?? []),
           }));
-        return { typeName: type.name, text, intro, items: rows, checkedCount };
+        return { typeId: type.id, typeName: type.name, text, intro, items: rows, checkedCount };
       });
 
     // Version of this protocol (page header) unless fixed in Nastavení: 1 + reopenings; the lead
@@ -347,7 +355,7 @@ export function createProtocolsService(
       shortest,
       generatedAt: new Date().toISOString(),
     };
-    return resolvePhotos(data, refs);
+    return withPhotos ? resolvePhotos(data, refs) : data;
   }
 
   /**
@@ -535,6 +543,41 @@ export function createProtocolsService(
     },
 
     /** Columns that can be chosen for the appendix (fixed ones and the types' fields). */
+    /**
+     * The introductions as this protocol prints them, for editing them for this inspection: the
+     * edited text (raw, placeholders kept) or the type's text with the values filled in.
+     */
+    async intros(
+      auth: AuthContext,
+      inspectionId: string,
+      equipmentTypeIds: readonly string[] = [],
+    ): Promise<ProtocolIntroEntry[]> {
+      const [row] = await db
+        .select({ protocolIntros: inspectionTable.protocolIntros })
+        .from(inspectionTable)
+        .where(eq(inspectionTable.id, inspectionId));
+      const overrides = row?.protocolIntros ?? {};
+      const data = await build(
+        auth,
+        inspectionId,
+        equipmentTypeIds,
+        [],
+        false,
+        undefined,
+        false,
+        true,
+        false,
+        false,
+        false,
+      );
+      return data.sections.map((s) => ({
+        equipmentTypeId: s.typeId!,
+        typeName: s.typeName,
+        text: overrides[s.typeId!] ?? s.intro ?? '',
+        custom: overrides[s.typeId!] !== undefined,
+      }));
+    },
+
     async columns(
       auth: AuthContext,
       inspectionId: string,

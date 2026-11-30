@@ -298,6 +298,8 @@ export const inspection = pgTable(
      * defective equipment is recorded; missing = the number of items with a result.
      */
     checkedCounts: jsonb('checked_counts').$type<Record<string, number>>().notNull().default({}),
+    /** Introduction of the protocol edited for this inspection only (`{typeId: text}`). */
+    protocolIntros: jsonb('protocol_intros').$type<Record<string, string>>().notNull().default({}),
     ...timestamps,
     ...version,
   },

@@ -1,4 +1,5 @@
 import {
+  Accordion,
   ActionIcon,
   Alert,
   Badge,
@@ -12,13 +13,20 @@ import {
   Stack,
   Switch,
   Text,
+  Textarea,
 } from '@mantine/core';
 import { DEFAULT_APPENDIX_COLUMNS, withCheckedAtColumn } from '@revize/shared';
 import { IconChevronLeft, IconChevronRight, IconDownload, IconPrinter } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { DEMO, downloadFile, queryString } from '../api/client.js';
-import { useOutbox, useProtocolColumns, useProtocolHtml } from '../api/hooks.js';
-import { notifyError } from '../lib/notify.js';
+import {
+  useOutbox,
+  useProtocolColumns,
+  useProtocolHtml,
+  useProtocolIntros,
+  useSaveProtocolIntro,
+} from '../api/hooks.js';
+import { notifyError, notifySaved } from '../lib/notify.js';
 
 const COLUMNS_KEY = 'revize.protocol-columns';
 
@@ -146,6 +154,104 @@ function ColumnOrder({
   );
 }
 
+/**
+ * The introduction of each type as this protocol prints it, editable for this inspection only
+ * ("pracoviště v Hale C1"); the equipment type keeps its text.
+ */
+function IntroEditor({
+  inspectionId,
+  typeIds,
+  opened,
+  editable,
+}: {
+  inspectionId: string;
+  typeIds: string[];
+  opened: boolean;
+  editable: boolean;
+}) {
+  const intros = useProtocolIntros(inspectionId, opened, typeIds);
+  const entries = (intros.data ?? []).filter((e) => e.text.trim() || editable);
+  if (!entries.length) return null;
+  return (
+    <Accordion variant="contained">
+      {entries.map((entry) => (
+        <Accordion.Item key={entry.equipmentTypeId} value={entry.equipmentTypeId}>
+          <Accordion.Control>
+            Úvodní text tohoto protokolu – {entry.typeName}
+            {entry.custom && (
+              <Badge ml="xs" size="sm" variant="light">
+                upraveno
+              </Badge>
+            )}
+          </Accordion.Control>
+          <Accordion.Panel>
+            <IntroField
+              key={`${entry.text}:${entry.custom}`}
+              inspectionId={inspectionId}
+              entry={entry}
+              editable={editable}
+            />
+          </Accordion.Panel>
+        </Accordion.Item>
+      ))}
+    </Accordion>
+  );
+}
+
+function IntroField({
+  inspectionId,
+  entry,
+  editable,
+}: {
+  inspectionId: string;
+  entry: { equipmentTypeId: string; typeName: string; text: string; custom: boolean };
+  editable: boolean;
+}) {
+  const [text, setText] = useState(entry.text);
+  const save = useSaveProtocolIntro(inspectionId);
+  const store = (value: string | null) =>
+    save.mutate(
+      { equipmentTypeId: entry.equipmentTypeId, text: value },
+      {
+        onSuccess: () => notifySaved(value === null ? 'Vrácen text typu' : 'Text protokolu uložen'),
+        onError: notifyError,
+      },
+    );
+  return (
+    <Stack gap="xs">
+      <Textarea
+        aria-label={`Úvodní text protokolu – ${entry.typeName}`}
+        description={
+          editable
+            ? 'Platí jen pro tuto kontrolu, text u typu vybavení se nemění. Značky jako {{foto_nalepky}} fungují i tady.'
+            : 'Uzavřená kontrola: text už nejde upravit.'
+        }
+        autosize
+        minRows={4}
+        value={text}
+        disabled={!editable}
+        onChange={(e) => setText(e.currentTarget.value)}
+      />
+      {editable && (
+        <Group justify="flex-end" gap="xs">
+          {entry.custom && (
+            <Button variant="default" onClick={() => store(null)} loading={save.isPending}>
+              Vrátit text typu
+            </Button>
+          )}
+          <Button
+            onClick={() => store(text)}
+            loading={save.isPending}
+            disabled={text === entry.text}
+          >
+            Uložit pro tento protokol
+          </Button>
+        </Group>
+      )}
+    </Stack>
+  );
+}
+
 export interface ProtocolPreviewProps {
   inspectionId: string;
   fileName: string;
@@ -154,6 +260,8 @@ export interface ProtocolPreviewProps {
   types: { id: string; name: string; riskLevels?: boolean }[];
   opened: boolean;
   onClose: () => void;
+  /** The introductions can be edited for this inspection (open, may perform inspections). */
+  editable?: boolean;
 }
 
 /**
@@ -166,6 +274,7 @@ export function ProtocolPreview({
   types,
   opened,
   onClose,
+  editable = false,
 }: ProtocolPreviewProps) {
   /** Types in the protocol: empty = all types of the inspection in one protocol. */
   const [typeIds, setTypeIds] = useState<string[]>([]);
@@ -397,6 +506,12 @@ export function ProtocolPreview({
             onChange={(next) =>
               changeColumns([...next, ...columns.filter((key) => !columnLabels.has(key))])
             }
+          />
+          <IntroEditor
+            inspectionId={inspectionId}
+            typeIds={typeIds}
+            opened={opened}
+            editable={editable}
           />
         </Stack>
         {html.isPending && <Loader m="xl" />}

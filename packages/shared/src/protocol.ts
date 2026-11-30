@@ -169,6 +169,8 @@ export interface ProtocolItem {
 }
 
 export interface ProtocolSection {
+  /** The equipment type of the section. */
+  typeId?: string;
   typeName: string;
   /** Protocol text of the type with placeholders filled in ("Pokyny k provádění kontrol"). */
   text: string;

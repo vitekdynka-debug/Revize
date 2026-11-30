@@ -865,6 +865,40 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
       return get(db, auth, inspectionId);
     },
 
+    /**
+     * The introduction of the protocol edited for this inspection only (office, from the protocol
+     * preview); null = the text of the equipment type again. Only while the inspection is open.
+     */
+    async setProtocolIntro(
+      auth: AuthContext,
+      inspectionId: string,
+      equipmentTypeId: string,
+      text: string | null,
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        const row = await lockInspection(tx, auth, inspectionId);
+        if (row.status === 'closed') throw inspectionClosed();
+        const before = row.protocolIntros[equipmentTypeId] ?? null;
+        if (before === text) return;
+        const protocolIntros = { ...row.protocolIntros };
+        if (text === null) delete protocolIntros[equipmentTypeId];
+        else protocolIntros[equipmentTypeId] = text;
+        await tx
+          .update(inspection)
+          .set({ protocolIntros, version: row.version + 1, updatedAt: new Date() })
+          .where(eq(inspection.id, inspectionId));
+        await audit(
+          tx,
+          auth,
+          'inspection.protocol_intro',
+          'inspection',
+          inspectionId,
+          { equipmentTypeId, text: before },
+          { equipmentTypeId, text },
+        );
+      });
+    },
+
     /** Office: print the defect photos of one result in the protocol or not (audited). */
     async setPhotosInProtocol(
       auth: AuthContext,

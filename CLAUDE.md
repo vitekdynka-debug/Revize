@@ -180,5 +180,6 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
   `{{foto_nalepky}}` (own line, `img` text block); protocol `?items=defects` lists only
   defective items with `defectsOnlyNotes`; `?unchecked=hide`; appendix column widths from content.
   `equipment_type.protocol_intro` printed right after the dates (`protocolIntros`), library
-  samples `PROTOCOL_INTRO_SAMPLES`, existing types backfilled by name in migration 0022.
+  samples `PROTOCOL_INTRO_SAMPLES`, existing types backfilled by name in migration 0022; edited
+  per inspection in the protocol preview (`inspection.protocol_intros`, `GET|PUT …/protocol-intros`).
 - Next: M1 decision PWA vs Capacitor.
