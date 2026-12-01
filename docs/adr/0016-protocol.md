@@ -161,6 +161,6 @@ s řadami (výška řady = nejvyšší karta). Word dál používá oddíl se sl
 - Karty jedné úrovně závad jdou za sebou v řadách po 1–3 bez ohledu na umístění; hala je na
   začátku titulku karty („8053 · TZ: 10197“). Dříve každé umístění začínalo novou řadou, takže
   zůstávaly poloprázdné řady.
-- „nehodící se škrtněte“ je v záhlaví sloupce Schopno bezpečného provozu (opakuje se na každé
-  stránce tabulky), ne samostatný řádek pod tabulkou, který mohl zůstat sám na další stránce.
+- „*nehodící se škrtněte“ je patička (`tfoot`, bez rámečku) poslední tabulky: tiskne se pod ní
+  a s ní, takže nemůže zůstat sama na další stránce (ověřeno pro 4–40 řádků).
 - Word dál používá nadpisy hal a sloupce.

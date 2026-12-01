@@ -721,7 +721,7 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .items .struck { text-decoration: line-through; text-decoration-thickness: 1.2pt; }
 .where { font-size: 8pt; text-decoration: underline; text-underline-offset: 1.5px; }
 .small { font-size: 8pt; margin: 1mm 0 0; }
-th .hint { font-weight: 400; font-size: 7pt; }
+.items td.foot { border: 0; padding: 1mm 0 0; font-size: 8pt; }
 .draft { border: 1.5pt solid #000; padding: 2mm 3mm; margin: 3mm 0; font-weight: 700; text-align: center; }
 .warning.new-page { page-break-before: always; }
 .warning h2 { margin-top: 2mm; text-transform: uppercase; font-size: 12pt; }
@@ -816,17 +816,23 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
   };
 
   // A type without listed items (e.g. no defect with only defects listed) has no table.
-  const tables = data.sections
-    .filter((s) => s.items.length)
+  // "*nehodící se škrtněte" is the table's own footer (no border): it stays with the table (also
+  // under each page of a long one) and is never left alone on the next page.
+  const listedSections = data.sections.filter((s) => s.items.length);
+  const tables = listedSections
     .map(
-      (s) => `
+      (s, index) => `
 <table class="items">
   <colgroup><col class="c-num"><col><col class="c-yn"><col class="c-yn"><col class="c-note"></colgroup>
   <thead>
     <tr><th class="grey" colspan="5">${escape(sectionTableTitle(data, s.typeName))}</th></tr>
-    <tr><th class="grey">Kontrolní číslo</th><th class="grey">Popis</th><th class="grey" colspan="2">Schopno bezpečného provozu<br><span class="hint">(nehodící se škrtněte)</span></th><th class="grey">Poznámka<br>(popis zjištění, závady, doporučení atd.)</th></tr>
+    <tr><th class="grey">Kontrolní číslo</th><th class="grey">Popis</th><th class="grey" colspan="2">Schopno bezpečného provozu*</th><th class="grey">Poznámka<br>(popis zjištění, závady, doporučení atd.)</th></tr>
   </thead>
-  <tbody>${s.items.map(row).join('')}</tbody>
+  <tbody>${s.items.map(row).join('')}</tbody>${
+    index === listedSections.length - 1
+      ? '<tfoot><tr><td class="foot" colspan="5">*nehodící se škrtněte</td></tr></tfoot>'
+      : ''
+  }
 </table>`,
     )
     .join('');

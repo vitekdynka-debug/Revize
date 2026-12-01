@@ -158,9 +158,9 @@ describe('renderProtocolHtml', () => {
     // The hall leads the card's title (cards of a severity flow in one grid).
     expect(html).not.toContain('class="place"');
     expect(html).toContain('<div class="t">Hala A · TZ: 10002 · Řada 1</div>');
-    // "nehodící se škrtněte" is in the table heading, not a line that could end up alone.
+    // "*nehodící se škrtněte" is the table's footer: it cannot end up alone on a page.
     expect(html).toContain(
-      'Schopno bezpečného provozu<br><span class="hint">(nehodící se škrtněte)</span>',
+      '<tfoot><tr><td class="foot" colspan="5">*nehodící se škrtněte</td></tr></tfoot>',
     );
     expect(html).toContain('<td>TZ: 10001</td>');
     expect(placeOf('Hala A › Řada 1 › Pozice 4')).toEqual({
