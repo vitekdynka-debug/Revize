@@ -155,3 +155,12 @@ fotky na druhé). Karty vedle sebe navíc nebyly zarovnané. Proto jsou karty v 
 každá řada je samostatný blok (`.row`, grid jen uvnitř řady), který se nedělí, karty v řadě mají
 stejnou výšku a nadpis haly drží s první řadou. Odhad počtu stránek (`defectPages`) počítá
 s řadami (výška řady = nejvyšší karta). Word dál používá oddíl se sloupci.
+
+## Doplnění 2026-12-01: karty závad v jedné mřížce, poznámka v záhlaví
+
+- Karty jedné úrovně závad jdou za sebou v řadách po 1–3 bez ohledu na umístění; hala je na
+  začátku titulku karty („8053 · TZ: 10197“). Dříve každé umístění začínalo novou řadou, takže
+  zůstávaly poloprázdné řady.
+- „nehodící se škrtněte“ je v záhlaví sloupce Schopno bezpečného provozu (opakuje se na každé
+  stránce tabulky), ne samostatný řádek pod tabulkou, který mohl zůstat sám na další stránce.
+- Word dál používá nadpisy hal a sloupce.

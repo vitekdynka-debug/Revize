@@ -329,7 +329,7 @@ function itemsTable(title: string, items: ProtocolItem[]) {
       children: [
         head(['Kontrolní', 'číslo']),
         head(['Popis']),
-        head(['Schopno bezpečného', 'provozu*'], 2),
+        head(['Schopno bezpečného', 'provozu', '(nehodící se škrtněte)'], 2),
         head(['Poznámka', '(popis zjištění, závady, doporučení atd.)']),
       ],
     }),
@@ -471,7 +471,6 @@ export async function renderProtocolDocx(
               new Paragraph({ children: [] }),
               itemsTable(sectionTableTitle(data, s.typeName), s.items),
             ]),
-          lines(['*nehodící se škrtněte'], { size: 8 }),
         ]),
     heading('PŘI VÝSLEDKU KONTROLY NEVYHOVUJE', { size: 13, pageBreak: layout.warningOnNewPage }),
     heading('MUSÍ BÝT TECHNICKÉ VYBAVENÍ OKAMŽITĚ VYŘAZENO Z UŽÍVÁNÍ', { size: 13 }),

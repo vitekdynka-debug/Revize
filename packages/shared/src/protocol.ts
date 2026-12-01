@@ -537,9 +537,15 @@ export function protocolNoteLines(i: ProtocolItem): string[] {
 
 /** The layout decisions for this protocol (table on page 1 or Příloha 1, photo size, columns). */
 export function protocolLayout(data: ProtocolData): ProtocolLayout & { useAppendix: boolean } {
-  const groups = protocolDefectGroups(data).map((g) =>
-    g.places.map((p) => p.defects.map((d) => ({ title: defectCardTitle(d), item: d }))),
-  );
+  // The cards of a severity flow in one grid (no rows per workplace), the hall in their title.
+  const groups = protocolDefectGroups(data).map((g) => [
+    g.places.flatMap((p) =>
+      p.defects.map((d) => ({
+        title: [p.place, defectCardTitle(d)].filter(Boolean).join(' · '),
+        item: d,
+      })),
+    ),
+  ]);
   const layout = planProtocolLayout(
     data,
     protocolNoteLines,
@@ -715,6 +721,7 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .items .struck { text-decoration: line-through; text-decoration-thickness: 1.2pt; }
 .where { font-size: 8pt; text-decoration: underline; text-underline-offset: 1.5px; }
 .small { font-size: 8pt; margin: 1mm 0 0; }
+th .hint { font-weight: 400; font-size: 7pt; }
 .draft { border: 1.5pt solid #000; padding: 2mm 3mm; margin: 3mm 0; font-weight: 700; text-align: center; }
 .warning.new-page { page-break-before: always; }
 .warning h2 { margin-top: 2mm; text-transform: uppercase; font-size: 12pt; }
@@ -817,7 +824,7 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
   <colgroup><col class="c-num"><col><col class="c-yn"><col class="c-yn"><col class="c-note"></colgroup>
   <thead>
     <tr><th class="grey" colspan="5">${escape(sectionTableTitle(data, s.typeName))}</th></tr>
-    <tr><th class="grey">Kontrolní číslo</th><th class="grey">Popis</th><th class="grey" colspan="2">Schopno bezpečného provozu*</th><th class="grey">Poznámka<br>(popis zjištění, závady, doporučení atd.)</th></tr>
+    <tr><th class="grey">Kontrolní číslo</th><th class="grey">Popis</th><th class="grey" colspan="2">Schopno bezpečného provozu<br><span class="hint">(nehodící se škrtněte)</span></th><th class="grey">Poznámka<br>(popis zjištění, závady, doporučení atd.)</th></tr>
   </thead>
   <tbody>${s.items.map(row).join('')}</tbody>
 </table>`,
@@ -829,34 +836,28 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
 
   // Defects: by severity, then by workplace; compact cards in 1–3 columns (rows never split).
   const columns = layout.defectColumns;
-  const defectCard = (d: ProtocolDefect) =>
-    `<div class="defect"><div class="t">${escape(defectCardTitle(d))}</div>${
+  const defectCard = (d: ProtocolDefect, place: string | null) =>
+    `<div class="defect"><div class="t">${escape(
+      [place, defectCardTitle(d)].filter(Boolean).join(' · '),
+    )}</div>${
       defectCardDetails(data, d)
         ? `<div class="what">${escape(defectCardDetails(data, d))}</div>`
         : ''
     }${
       d.defectDescription ? `<div>${escape(d.defectDescription)}</div>` : ''
     }${d.photos.length ? `<div class="photos">${photoTags(d.photos, columns)}</div>` : ''}</div>`;
-  // Cards in rows of `columns`; a workplace heading stays with the first row after it.
+  // Cards of a severity in rows of `columns`, one after another (a workplace does not start a
+  // new row, so no half-empty rows); the workplace (hall) leads each card's title.
   const defectGroups = protocolDefectGroups(data)
     .map((group) => {
-      const places = group.places
-        .map((place) => {
-          const heading = place.place ? `<h3 class="place">${escape(place.place)}</h3>` : '';
-          const rows: string[] = [];
-          for (let i = 0; i < place.defects.length; i += columns) {
-            rows.push(
-              `<div class="row">${place.defects
-                .slice(i, i + columns)
-                .map(defectCard)
-                .join('')}</div>`,
-            );
-          }
-          const [first, ...rest] = rows;
-          // The workplace heading stays with its first row.
-          return `<div class="keep">${heading}${first}</div>${rest.join('')}`;
-        })
-        .join('');
+      const cards = group.places.flatMap((place) =>
+        place.defects.map((d) => defectCard(d, place.place || null)),
+      );
+      const rows: string[] = [];
+      for (let i = 0; i < cards.length; i += columns) {
+        rows.push(`<div class="row">${cards.slice(i, i + columns).join('')}</div>`);
+      }
+      const places = rows.join('');
       return `<h2 class="sev">${SEVERITY_GROUP_TITLE[group.severity]} (${group.count})<span>${escape(
         defectGroupMeaning(group.severity),
       )}</span></h2><div class="flow c${columns}">${places}</div>`;
@@ -937,9 +938,7 @@ ${protocolIntros(data)
   .join('')}${defectsOnlyNotes(data)
     .map((n) => `<p class="count-note">${escape(n)}</p>`)
     .join('')}${
-    layout.useAppendix
-      ? `<p class="reference">${escape(appendixReference(data))}</p>`
-      : `${tables}\n<p class="small">*nehodící se škrtněte</p>`
+    layout.useAppendix ? `<p class="reference">${escape(appendixReference(data))}</p>` : tables
   }
 <div class="warning${layout.warningOnNewPage ? ' new-page' : ''}">
 <h2>Při výsledku kontroly nevyhovuje<br>musí být technické vybavení okamžitě vyřazeno z užívání</h2>

@@ -155,8 +155,13 @@ describe('renderProtocolHtml', () => {
     // Defects by severity (red first), then by workplace, the risk explained once per group.
     expect(html.indexOf('Červené riziko (1)')).toBeGreaterThan(html.indexOf('photo-pages'));
     expect(html.indexOf('Červené riziko (1)')).toBeLessThan(html.indexOf('Žluté riziko (1)'));
-    expect(html).toContain('<h3 class="place">Hala A</h3>');
-    expect(html).toContain('<div class="t">TZ: 10002 · Řada 1</div>');
+    // The hall leads the card's title (cards of a severity flow in one grid).
+    expect(html).not.toContain('class="place"');
+    expect(html).toContain('<div class="t">Hala A · TZ: 10002 · Řada 1</div>');
+    // "nehodící se škrtněte" is in the table heading, not a line that could end up alone.
+    expect(html).toContain(
+      'Schopno bezpečného provozu<br><span class="hint">(nehodící se škrtněte)</span>',
+    );
     expect(html).toContain('<td>TZ: 10001</td>');
     expect(placeOf('Hala A › Řada 1 › Pozice 4')).toEqual({
       place: 'Hala A',

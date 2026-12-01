@@ -46,7 +46,8 @@ function firstPageFixed(data: ProtocolData): number {
   const title = 11;
   const info = 5 * 8.2 + (data.note ? linesOf(data.note, 130) * LINE + 2 : 0);
   const tableHeaders = data.sections.filter((s) => s.items.length).length * TABLE_HEADERS;
-  const footnote = 5;
+  // The "nehodící se škrtněte" note is in the table heading now.
+  const footnote = 0;
   return draft + title + info + tableHeaders + footnote;
 }
 
