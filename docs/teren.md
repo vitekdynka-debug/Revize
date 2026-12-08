@@ -131,6 +131,19 @@ kancelář ho pak najde přepínačem _Jen neúplné_ a doplní.
 Když dva technici zapíšou tentýž artikl, platí výsledek zapsaný později. Ten přepsaný zůstane
 v auditu.
 
+## Popis závady jako bubliny
+
+- Napište část závady a stiskněte **Enter** (nebo čárku) – vznikne bublina. Další část, Enter…
+- Klepnutím na bublinu ji označíte jako **závažnou** (důvod vyřazení z provozu): zčervená
+  a v protokolu bude červeně a tučně, ostatní černě. Křížkem bublinu odeberete.
+- Text, který ještě není bublinou, se uloží také.
+
+## Předběžný artikl
+
+Když není čas opisovat štítek: nový artikl s přepínačem **Předběžný artikl** – stačí typ
+(a umístění), pak na kartě artiklu vyfoťte štítek a artikl (_Fotky artiklu_). Kancelář údaje
+doplní z fotek; v seznamu má artikl štítek _předběžný_.
+
 ## Fotky kontroly a ukončení
 
 - **Fotky kontroly:** celkové fotky (hala, přístup, situace), které nepatří k žádnému artiklu.

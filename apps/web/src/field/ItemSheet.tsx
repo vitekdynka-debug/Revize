@@ -10,7 +10,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  Textarea,
   Title,
 } from '@mantine/core';
 import {
@@ -21,7 +20,10 @@ import {
   itemLabel,
   checksSeverity,
   failedChecks,
-  withCheckText,
+  withCheckPart,
+  defectPartsOf,
+  joinDefectParts,
+  type DefectPart,
   type ChecklistItem,
   itemTypeLabel,
   outcomeLabel,
@@ -33,6 +35,7 @@ import {
   type Severity,
 } from '@revize/shared';
 import { IconAlertTriangle, IconBan, IconCheck, IconCopy, IconPencil } from '@tabler/icons-react';
+import { DefectPartsInput, withPending } from '../components/DefectPartsInput.js';
 import { PrevNext, type PrevNextProps } from '../components/PrevNext.js';
 import { useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
@@ -139,9 +142,15 @@ function SheetBody({
         ? { outcome: 'defect', severity: severityOf(current) ?? 'amber' }
         : null,
   );
-  const [description, setDescription] = useState(
-    draft?.description ?? current?.defectDescription ?? '',
+  // The description as bubbles (serious ones red in the protocol), from the draft or the result.
+  const [parts, setParts] = useState<DefectPart[]>(
+    () =>
+      draft?.parts ??
+      defectPartsOf(draft?.description ?? current?.defectDescription, current?.defectParts),
   );
+  const [pendingPart, setPendingPart] = useState('');
+  const allParts = withPending(parts, pendingPart);
+  const description = joinDefectParts(allParts);
   const [includeInProtocol, setIncludeInProtocol] = useState(
     draft?.includeInProtocol ?? current?.includeInProtocol ?? true,
   );
@@ -162,7 +171,8 @@ function SheetBody({
     const unchanged =
       current?.outcome === 'defect' &&
       JSON.stringify(checks) === JSON.stringify({ ...checks, ...current.checks }) &&
-      description === (current.defectDescription ?? '') &&
+      JSON.stringify(allParts) ===
+        JSON.stringify(defectPartsOf(current.defectDescription, current.defectParts)) &&
       choice.severity === severityOf(current) &&
       includeInProtocol === current.includeInProtocol &&
       photosInProtocol === current.photosInProtocol;
@@ -172,6 +182,7 @@ function SheetBody({
     }
     saveDefectDraft(inspectionId, item.id, {
       description,
+      parts: allParts,
       severity: choice.severity,
       includeInProtocol,
       photosInProtocol,
@@ -226,6 +237,7 @@ function SheetBody({
           id: resultId,
           outcome: next.outcome,
           defectDescription: next.outcome === 'defect' ? description.trim() : null,
+          ...(next.outcome === 'defect' ? { defectParts: allParts } : {}),
           severity: next.outcome === 'defect' ? next.severity : null,
           includeInProtocol: next.outcome === 'ok' || next.severity === 'red' || includeInProtocol,
           photosInProtocol: next.outcome === 'ok' || photosInProtocol,
@@ -265,7 +277,7 @@ function SheetBody({
   const answerCheck = (check: ChecklistItem, yes: boolean) => {
     const next = { ...checks, [check.key]: yes };
     setChecks(next);
-    setDescription((text) => withCheckText(text, check, !yes));
+    setParts((list) => withCheckPart(list, check, !yes));
     setDescriptionError(null);
     const needed = checksSeverity(checklist, next, riskLevels);
     if (!needed) return;
@@ -525,21 +537,23 @@ function SheetBody({
                 ? 'Závada nebránící bezpečnému provozu: vybavení zůstává v provozu, závada se zapíše do protokolu i s fotkami.'
                 : SEVERITY_LABELS[choice.severity].hint}
           </Text>
-          <Textarea
+          <DefectPartsInput
             label={
               choice.severity === 'red' && !unfit ? 'Závada (vyřazení z provozu)' : 'Popis závady'
             }
-            placeholder="Např. ohnutý stojan, chybí pojistka nosníku…"
-            autosize
-            minRows={3}
-            data-autofocus
-            value={description}
-            error={descriptionError}
-            disabled={readOnly}
-            onChange={(e) => {
-              setDescription(e.currentTarget.value);
+            placeholder="Např. ohnutý stojan – Enter – chybí pojistka nosníku…"
+            value={parts}
+            onChange={(next) => {
+              setParts(next);
               setDescriptionError(null);
             }}
+            pending={pendingPart}
+            onPendingChange={(text) => {
+              setPendingPart(text);
+              setDescriptionError(null);
+            }}
+            error={descriptionError}
+            disabled={readOnly}
           />
           <Checkbox
             size="md"

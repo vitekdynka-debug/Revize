@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ITEM_STATUSES } from './master-data.js';
 import { checksSchema } from '../checklist.js';
+import { defectPartsSchema } from '../defect-parts.js';
 import { idSchema, isoDateTimeSchema } from './common.js';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum ve formátu RRRR-MM-DD');
@@ -75,6 +76,8 @@ export const inspectionResultSchema = z.object({
   itemId: idSchema,
   outcome: z.enum(OUTCOMES),
   defectDescription: z.string().nullable(),
+  /** The description as bubbles (serious ones red in the protocol); null = text only. */
+  defectParts: defectPartsSchema.nullable(),
   takenOutOfService: z.boolean(),
   severity: z.enum(SEVERITIES).nullable(),
   /** Minor defects can be left out of the protocol (red ones are always in it). */
@@ -108,6 +111,8 @@ export const inspectionItemSchema = z.object({
   nextInspectionDate: z.string().nullable(),
   /** Photos of the item itself (nameplate, overview), kept across inspections. */
   itemPhotoCount: z.number().int(),
+  /** Preliminary item: the office fills in its details from the photos. */
+  needsDetails: z.boolean(),
   /** The interval that applies (item → location → site → type, `inspectionIntervalOf`). */
   intervalMonths: z.number().int(),
   result: inspectionResultSchema.nullable(),
@@ -123,6 +128,8 @@ export const recordResultSchema = z
     id: idSchema,
     outcome: z.enum(OUTCOMES),
     defectDescription: z.string().trim().max(2000).nullable().default(null),
+    /** The description as bubbles; when given, `defectDescription` is made of them. */
+    defectParts: defectPartsSchema.optional(),
     /** Required for defects; older clients send only `takenOutOfService` (= red, else amber). */
     severity: z.enum(SEVERITIES).nullable().optional(),
     takenOutOfService: z.boolean().default(false),
@@ -135,7 +142,7 @@ export const recordResultSchema = z
     recordedAt: isoDateTimeSchema,
   })
   .superRefine((value, ctx) => {
-    if (value.outcome === 'defect' && !value.defectDescription) {
+    if (value.outcome === 'defect' && !value.defectDescription && !value.defectParts?.length) {
       ctx.addIssue({
         code: 'custom',
         path: ['defectDescription'],

@@ -260,7 +260,8 @@ test('technician inspects a site: number pad, camera, defect with photo, new ite
   await page.reload();
   await page.getByText('Vše (7)').click();
   await page.getByTestId('item-10005').click();
-  await expect(sheet(page).getByLabel('Popis závady')).toHaveValue('Chybí štítek');
+  // Kept on the device (as a bubble of the description now).
+  await expect(sheet(page).getByTestId('defect-parts')).toContainText('Chybí štítek');
   await sheet(page).getByRole('button', { name: 'Uložit závadu' }).click();
   // Saved: back to the list (not the next item).
   await expect(sheet(page)).toBeHidden();

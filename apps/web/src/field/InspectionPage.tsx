@@ -168,6 +168,7 @@ function ItemRow({
                 aria-label="Čeká na odeslání"
               />
             )}
+            {item.needsDetails && <Badge color="grape">předběžný</Badge>}
             {item.status === 'out_of_service' && !item.result?.takenOutOfService && (
               <Badge color="gray">Mimo provoz</Badge>
             )}
@@ -839,6 +840,7 @@ export function InspectionPage() {
                   status: 'in_service',
                   nextInspectionDate: body.nextInspectionDate ?? null,
                   itemPhotoCount: 0,
+                  needsDetails: body.needsDetails ?? false,
                   // Shown only until the server has the item (it computes the real one).
                   intervalMonths: typeById.get(body.equipmentTypeId)?.defaultIntervalMonths ?? 12,
                   result: null,
@@ -875,6 +877,7 @@ export function InspectionPage() {
               // Not edited in the field (the office sets the item's own interval).
               inspectionIntervalMonths: null,
               missingFields: [],
+              needsDetails: editing.item.needsDetails,
               retired: false,
               createdAt: '',
               updatedAt: '',

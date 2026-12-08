@@ -190,4 +190,8 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
 - Protocol extras (ADR-0024 addendum): instructions edited per inspection (`instructions:<typeId>`
   keys), added findings `inspection_finding` + `photo.finding_id` (purpose `finding`) printed after
   the defect cards; the outbox runs in the office too (`useFieldSync` in the office shell).
+- Defect bubbles and preliminary items (ADR-0026): `inspection_result.defect_parts` ({text, severe};
+  `defectDescription` = joined, `DefectPartsInput`, `withCheckPart`), serious parts red in the
+  protocol (`protocolNoteRuns`, `defectRuns`), black headings for non-blocking defects
+  (`blocksOperation`); `item.needs_details` (filter `needsDetails`, `ItemPhotosPanel` beside the form).
 - Next: M1 decision PWA vs Capacitor.

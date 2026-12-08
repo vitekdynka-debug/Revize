@@ -823,3 +823,41 @@ describe('protocol texts and added findings', () => {
     ).toBe('inspection_closed');
   }, 60_000);
 });
+
+describe('defect bubbles and preliminary items', () => {
+  it('prints serious bubbles red and non-blocking headings black; lists preliminary items', async () => {
+    const { id, items } = await inspectionWithResults();
+    const saved = await api('PUT', `/api/inspections/${id}/results/${items[0]!.id}`, {
+      ...result('defect', { severity: 'amber' }),
+      defectParts: [
+        { text: 'Ohnutý nosník', severe: true },
+        { text: 'chybí štítek', severe: false },
+      ],
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    // The text is made of the bubbles (exports, history).
+    expect(saved.json().defectDescription).toBe('Ohnutý nosník, chybí štítek');
+    const html = (await api('GET', `/api/inspections/${id}/protocol.html`)).body;
+    expect(html).toContain('<span class="severe">Ohnutý nosník</span>, chybí štítek');
+    // Red heading for the red risk, black for the yellow one.
+    expect(html).toMatch(/<h2 class="sev">Červené riziko/);
+    expect(html).toMatch(/<h2 class="sev calm">Žluté riziko/);
+
+    // A preliminary item: in the list filter "K doplnění".
+    const preliminary = await api('POST', '/api/items', {
+      siteId,
+      locationId: null,
+      equipmentTypeId: ladderTypeId,
+      itemNumber: null,
+      designation: 'PRED-1',
+      fieldValues: {},
+      needsDetails: true,
+    });
+    expect(preliminary.statusCode, preliminary.body).toBe(201);
+    expect(preliminary.json().needsDetails).toBe(true);
+    const listed = (await api('GET', '/api/items?needsDetails=true')).json<{
+      items: { designation: string }[];
+    }>();
+    expect(listed.items.map((i) => i.designation)).toEqual(['PRED-1']);
+  }, 60_000);
+});

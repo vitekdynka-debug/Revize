@@ -2,6 +2,7 @@ import {
   type ClosePreview,
   type InspectionFinding,
   inspectionIntervalOf,
+  joinDefectParts,
   nextInspectionDateOf,
   shouldApplyResult,
   type closeInspectionSchema,
@@ -289,6 +290,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
       itemId: row.itemId,
       outcome: row.outcome as InspectionResult['outcome'],
       defectDescription: row.defectDescription,
+      defectParts: row.defectParts ?? null,
       takenOutOfService: row.takenOutOfService,
       severity: row.severity as InspectionResult['severity'],
       includeInProtocol: row.includeInProtocol,
@@ -468,6 +470,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
         status: r.item.status as ItemStatus,
         nextInspectionDate: r.item.nextInspectionDate,
         itemPhotoCount: r.itemPhotos,
+        needsDetails: r.item.needsDetails,
         intervalMonths: intervals.get(r.item.id) ?? 12,
         result: r.result
           ? {
@@ -475,6 +478,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
               itemId: r.result.itemId,
               outcome: r.result.outcome as InspectionResult['outcome'],
               defectDescription: r.result.defectDescription,
+              defectParts: r.result.defectParts ?? null,
               takenOutOfService: r.result.takenOutOfService,
               severity: r.result.severity as InspectionResult['severity'],
               includeInProtocol: r.result.includeInProtocol,
@@ -536,7 +540,15 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           : input.severity;
         const values = {
           outcome: input.outcome,
-          defectDescription: input.outcome === 'defect' ? input.defectDescription : null,
+          // Bubbles make the text (older clients send the text only).
+          defectDescription:
+            input.outcome !== 'defect'
+              ? null
+              : input.defectParts?.length
+                ? joinDefectParts(input.defectParts)
+                : input.defectDescription,
+          defectParts:
+            input.outcome === 'defect' && input.defectParts?.length ? input.defectParts : null,
           takenOutOfService: fitUnfit ? severity === 'red' : input.takenOutOfService,
           severity,
           includeInProtocol: fitUnfit || input.includeInProtocol,
@@ -575,6 +587,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           const unchanged =
             existing.outcome === values.outcome &&
             existing.defectDescription === values.defectDescription &&
+            JSON.stringify(existing.defectParts ?? null) === JSON.stringify(values.defectParts) &&
             existing.takenOutOfService === values.takenOutOfService &&
             existing.severity === values.severity &&
             existing.includeInProtocol === values.includeInProtocol &&

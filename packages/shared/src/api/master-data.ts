@@ -296,6 +296,8 @@ export const itemSchema = z.object({
   inspectionIntervalMonths: z.number().int().nullable(),
   /** Required fields of its type without a value (the item was saved incomplete). */
   missingFields: z.array(z.string()),
+  /** Preliminary: created on site with photos only, the office fills in its details. */
+  needsDetails: z.boolean(),
   retired: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -317,6 +319,8 @@ const itemFields = {
   fieldValues: z.record(z.string(), z.unknown()),
   nextInspectionDate: isoDate.nullable(),
   inspectionIntervalMonths: intervalOverrideSchema.optional(),
+  /** Preliminary item: its details are filled in later in the office from the photos. */
+  needsDetails: z.boolean().optional(),
 };
 
 export const createItemSchema = z.object({
@@ -371,6 +375,11 @@ export const listItemsQuerySchema = z.object({
   lastInspection: z.enum(['unchecked']).optional(),
   /** `true`: only items with a required field of their type left empty. */
   incomplete: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** `true`: only preliminary items whose details the office still has to fill in. */
+  needsDetails: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),

@@ -9,6 +9,7 @@ import {
   Paper,
   Select,
   Stack,
+  SimpleGrid,
   Switch,
   Table,
   Text,
@@ -39,6 +40,7 @@ import {
   useSites,
 } from '../api/hooks.js';
 import { ItemForm } from '../components/ItemForm.js';
+import { ItemPhotosPanel } from '../components/ItemPhotosPanel.js';
 import { formatDate, locationLabel } from '../lib/format.js';
 import { notifyError, notifySaved } from '../lib/notify.js';
 import { itemsRoute, type ItemsSearch } from '../router.js';
@@ -237,6 +239,7 @@ export function ItemsPage() {
     lastInspection: search.lastInspection,
     incomplete: search.incomplete,
     noNumber: search.noNumber,
+    needsDetails: search.needsDetails,
     q: search.q,
     sort: search.sort ?? 'location',
     limit: PAGE_SIZE,
@@ -397,6 +400,12 @@ export function ItemsPage() {
             onChange={(e) => setSearch({ incomplete: e.currentTarget.checked || undefined })}
           />
           <Switch
+            label="K doplnění"
+            mb={6}
+            checked={search.needsDetails === true}
+            onChange={(e) => setSearch({ needsDetails: e.currentTarget.checked || undefined })}
+          />
+          <Switch
             label="Jen bez čísla TZ"
             mb={6}
             checked={search.noNumber === true}
@@ -517,6 +526,11 @@ export function ItemsPage() {
                     v provozu
                   </Badge>
                 )}
+                {item.needsDetails && (
+                  <Badge color="grape" variant="light" ml={4}>
+                    k doplnění
+                  </Badge>
+                )}
                 {item.missingFields.length > 0 && (
                   <Badge
                     color="yellow"
@@ -546,7 +560,8 @@ export function ItemsPage() {
         opened={drawerOpened}
         onClose={drawer.close}
         position="right"
-        size="xl"
+        // Wider with photos: the details are copied from the nameplate next to the form.
+        size={editing ? 'min(1300px, 100%)' : 'xl'}
         title={
           editing ? (
             <Group gap="md" wrap="nowrap">
@@ -562,17 +577,20 @@ export function ItemsPage() {
           )
         }
       >
-        <ItemForm
-          key={`${editing?.id ?? 'new'}-${formSession}`}
-          item={editing}
-          defaults={{
-            customerId: search.customerId,
-            siteId: search.siteId,
-            locationId: search.locationId,
-            equipmentTypeId: search.equipmentTypeId,
-          }}
-          onDone={drawer.close}
-        />
+        <SimpleGrid cols={editing ? { base: 1, md: 2 } : 1} spacing="lg">
+          <ItemForm
+            key={`${editing?.id ?? 'new'}-${formSession}`}
+            item={editing}
+            defaults={{
+              customerId: search.customerId,
+              siteId: search.siteId,
+              locationId: search.locationId,
+              equipmentTypeId: search.equipmentTypeId,
+            }}
+            onDone={drawer.close}
+          />
+          {editing && <ItemPhotosPanel itemId={editing.id} />}
+        </SimpleGrid>
         {editing && (
           <ItemHistory
             itemId={editing.id}

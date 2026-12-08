@@ -108,6 +108,7 @@ export const itemsSearchSchema = z.object({
   lastInspection: z.enum(['unchecked']).optional(),
   incomplete: z.boolean().optional(),
   noNumber: z.boolean().optional(),
+  needsDetails: z.boolean().optional(),
   q: z.string().optional(),
   sort: z.enum(['location', 'itemNumber', 'type', 'nextInspection', 'updated']).optional(),
   page: z.number().int().min(1).optional(),

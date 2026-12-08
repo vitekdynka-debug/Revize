@@ -1,5 +1,6 @@
 import {
   FINDINGS_TITLE,
+  blocksOperation,
   LABEL_PHOTO_HEIGHT,
   appendixReference,
   appendixTitle,
@@ -20,7 +21,8 @@ import {
   protocolLayout,
   SEVERITY_GROUP_TITLE,
   defectGroupMeaning,
-  protocolNoteLines,
+  protocolNoteRuns,
+  defectRuns,
   protocolIntros,
   protocolTexts,
   safeToOperate,
@@ -311,7 +313,13 @@ function itemRow(i: ProtocolItem) {
       cell(new Paragraph({ children: description })),
       answer('ANO', yes === false),
       answer('NE', yes === true),
-      cell(lines(protocolNoteLines(i))),
+      cell(
+        new Paragraph({
+          children: protocolNoteRuns(i).map((r) =>
+            run(r.text, r.severe ? { bold: true, color: RED } : {}),
+          ),
+        }),
+      ),
     ],
   });
 }
@@ -395,7 +403,15 @@ function defectBlock(
         ]
       : []),
     ...(d.defectDescription
-      ? [new Paragraph({ keepNext: true, children: [run(d.defectDescription, { size: 8 })] })]
+      ? [
+          new Paragraph({
+            keepNext: true,
+            children: (d.defectParts?.length
+              ? defectRuns(d.defectParts)
+              : [{ text: d.defectDescription, severe: false }]
+            ).map((r) => run(r.text, { size: 8, ...(r.severe ? { bold: true, color: RED } : {}) })),
+          }),
+        ]
       : []),
     ...(photos.length ? [new Paragraph({ children: photos })] : []),
   ];
@@ -553,7 +569,8 @@ export async function renderProtocolDocx(
           run(`${SEVERITY_GROUP_TITLE[group.severity]} (${group.count})`, {
             bold: true,
             size: 11,
-            color: RED,
+            // Red only for defects that prevent safe operation.
+            ...(blocksOperation(group.severity) ? { color: RED } : {}),
           }),
           run(`  ${defectGroupMeaning(group.severity)}`, {
             size: 8,
@@ -585,9 +602,7 @@ export async function renderProtocolDocx(
       new Paragraph({
         keepNext: true,
         spacing: { before: mm(3), after: mm(1) },
-        children: [
-          run(`${FINDINGS_TITLE} (${findings.length})`, { bold: true, size: 11, color: RED }),
-        ],
+        children: [run(`${FINDINGS_TITLE} (${findings.length})`, { bold: true, size: 11 })],
       }),
       ...findings.flatMap((f) => [findingCard(f, layout.photoHeight, layout.defectColumns), gap()]),
     );

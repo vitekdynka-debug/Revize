@@ -9,7 +9,6 @@ import {
   SegmentedControl,
   Stack,
   Text,
-  Textarea,
   Title,
 } from '@mantine/core';
 import {
@@ -22,7 +21,11 @@ import {
   type InspectionItem,
   type Photo,
   type Severity,
+  defectPartsOf,
+  joinDefectParts,
+  type DefectPart,
 } from '@revize/shared';
+import { DefectPartsInput, withPending } from './DefectPartsInput.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -99,7 +102,12 @@ function Body({
   const [choice, setChoice] = useState<Choice | null>(
     current ? (severityOf(current) ?? 'ok') : null,
   );
-  const [description, setDescription] = useState(current?.defectDescription ?? '');
+  const [parts, setParts] = useState<DefectPart[]>(() =>
+    defectPartsOf(current?.defectDescription, current?.defectParts),
+  );
+  const [pendingPart, setPendingPart] = useState('');
+  const allParts = withPending(parts, pendingPart);
+  const description = joinDefectParts(allParts);
   // A change in the office keeps the date of the check unless asked (default: no).
   const [restamp, setRestamp] = useState(false);
   const [includeInProtocol, setIncludeInProtocol] = useState(current?.includeInProtocol ?? true);
@@ -136,6 +144,7 @@ function Body({
           outcome: defect ? 'defect' : 'ok',
           severity: defect ? choice : null,
           defectDescription: defect ? description.trim() : null,
+          ...(defect ? { defectParts: allParts } : {}),
           includeInProtocol: !defect || choice === 'red' || includeInProtocol,
           photosInProtocol: !defect || photosInProtocol,
           // The date of the check stays unless asked to move it to today (default: keep).
@@ -170,17 +179,20 @@ function Body({
       />
       {defect && (
         <>
-          <Textarea
+          <DefectPartsInput
             label="Popis závady"
-            autosize
-            minRows={2}
-            value={description}
-            error={error}
-            disabled={!editable}
-            onChange={(e) => {
-              setDescription(e.currentTarget.value);
+            value={parts}
+            onChange={(next) => {
+              setParts(next);
               setError(null);
             }}
+            pending={pendingPart}
+            onPendingChange={(text) => {
+              setPendingPart(text);
+              setError(null);
+            }}
+            error={error}
+            disabled={!editable}
           />
           {riskLevels && choice !== 'red' && (
             <Checkbox

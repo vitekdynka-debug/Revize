@@ -30,3 +30,4 @@ Každé rozhodnutí, které se později těžko mění, má vlastní soubor `NNN
 | [0023](0023-showcase.md)                       | Ukázková instance pro prezentace                                | přijato                         |
 | [0024](0024-defects-only-protocol.md)          | Protokol jen se závadami, počet kusů a fotka nálepky            | přijato                         |
 | [0025](0025-protocol-category.md)              | Kategorie typu vybavení v protokolu                             | přijato                         |
+| [0026](0026-defect-parts-preliminary-items.md) | Závady jako bubliny a předběžný artikl                          | přijato                         |

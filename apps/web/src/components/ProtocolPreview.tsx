@@ -22,6 +22,7 @@ import { useMemo, useRef, useState } from 'react';
 import { DEMO, downloadFile, queryString } from '../api/client.js';
 import {
   useDeleteFinding,
+  useEquipmentTypes,
   useDeletePhoto,
   useFindings,
   useOutbox,
@@ -231,6 +232,11 @@ function IntroField({
 }) {
   const [text, setText] = useState(entry.text);
   const save = useSaveProtocolIntro(inspectionId);
+  // Instructions: the texts set at the equipment types, inserted with a click.
+  const types = useEquipmentTypes();
+  const presets = (types.data ?? []).filter((t) => t.protocolTemplate.trim());
+  const insert = (template: string) =>
+    setText((current) => (current.trim() ? `${current.trimEnd()}\n\n${template}` : template));
   const store = (value: string | null) =>
     save.mutate(
       { key: entry.key, text: value },
@@ -258,6 +264,22 @@ function IntroField({
       />
       {editable && (
         <Group justify="flex-end" gap="xs">
+          {entry.kind === 'instructions' && presets.length > 0 && (
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <Button variant="light" mr="auto">
+                  Vložit pokyny typu…
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {presets.map((t) => (
+                  <Menu.Item key={t.id} onClick={() => insert(t.protocolTemplate.trim())}>
+                    {t.name}
+                  </Menu.Item>
+                ))}
+              </Menu.Dropdown>
+            </Menu>
+          )}
           {entry.custom && (
             <Button variant="default" onClick={() => store(null)} loading={save.isPending}>
               Vrátit text typu

@@ -133,6 +133,8 @@ export function ItemForm({
   const [createId] = useState(newId);
   const [nextInspection, setNextInspection] = useState(item?.nextInspectionDate ?? '');
   const [interval, setInterval] = useState<number | null>(item?.inspectionIntervalMonths ?? null);
+  // A preliminary item: photos of its nameplate now, the office copies the details later.
+  const [needsDetails, setNeedsDetails] = useState(item?.needsDetails ?? false);
   const [values, setValues] = useState<Record<string, unknown>>(
     item?.fieldValues ?? defaults.fieldValues ?? {},
   );
@@ -286,6 +288,7 @@ export function ItemForm({
       fieldValues: parsed.data,
       nextInspectionDate: nextInspection || null,
       inspectionIntervalMonths: interval,
+      needsDetails,
     };
     if (item && onUpdate) {
       const edited: FieldItemChanges = {
@@ -296,6 +299,7 @@ export function ItemForm({
         qrCode,
         fieldValues: parsed.data,
         nextInspectionDate: nextInspection || null,
+        needsDetails,
       };
       const before: Record<string, unknown> = {
         locationId: item.locationId,
@@ -305,6 +309,7 @@ export function ItemForm({
         qrCode: item.qrCode ?? '',
         fieldValues: item.fieldValues,
         nextInspectionDate: item.nextInspectionDate,
+        needsDetails: item.needsDetails,
       };
       const changes = Object.fromEntries(
         Object.entries(edited).filter(
@@ -567,7 +572,13 @@ export function ItemForm({
             Po výběru typu se zobrazí jeho pole.
           </Text>
         )}
-        {missing.length > 0 && (
+        <Switch
+          label="Předběžný artikl – údaje doplní kancelář z fotek"
+          description="Na místě stačí typ a fotky štítku a artiklu; v kanceláři je artikl ve filtru K doplnění, fotky vedle formuláře."
+          checked={needsDetails}
+          onChange={(e) => setNeedsDetails(e.currentTarget.checked)}
+        />
+        {missing.length > 0 && !needsDetails && (
           <Alert color="yellow" data-testid="item-incomplete">
             Chybí povinné údaje: {missing.join(', ')}. Artikl se uloží jako neúplný a půjde ho
             doplnit později (filtr Neúplné v Artiklech).

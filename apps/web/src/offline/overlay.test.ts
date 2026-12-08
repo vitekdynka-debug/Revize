@@ -15,6 +15,7 @@ const item = {
   status: 'in_service',
   nextInspectionDate: null,
   itemPhotoCount: 0,
+  needsDetails: false,
   intervalMonths: 12,
   result: null,
 } satisfies InspectionItem;

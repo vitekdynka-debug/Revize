@@ -8,6 +8,8 @@
  */
 export interface DefectDraft {
   description: string;
+  /** The description as bubbles (newer drafts). */
+  parts?: { text: string; severe: boolean }[];
   severity: 'green' | 'amber' | 'red';
   includeInProtocol: boolean;
   photosInProtocol: boolean;

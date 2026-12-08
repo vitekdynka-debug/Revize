@@ -235,6 +235,8 @@ export const item = pgTable(
     nextInspectionDate: date('next_inspection_date'),
     /** Own inspection interval of the item (months); null = from location, site or type. */
     inspectionIntervalMonths: integer('inspection_interval_months'),
+    /** A preliminary item (photos of its nameplate and of it): the office fills in its details. */
+    needsDetails: boolean('needs_details').notNull().default(false),
     retiredAt: timestamp('retired_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => appUser.id),
     ...timestamps,
@@ -357,6 +359,8 @@ export const inspectionResult = pgTable(
       .references(() => item.id),
     outcome: text('outcome').notNull(),
     defectDescription: text('defect_description'),
+    /** The description as bubbles, serious ones printed red (`defectDescription` = them joined). */
+    defectParts: jsonb('defect_parts').$type<{ text: string; severe: boolean }[]>(),
     takenOutOfService: boolean('taken_out_of_service').notNull().default(false),
     /**
      * Defect severity by ČSN EN 15635 (traffic light): green = monitor, amber = repair soon,

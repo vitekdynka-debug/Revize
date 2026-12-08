@@ -1,0 +1,1 @@
+ALTER TABLE "item" ADD COLUMN "needs_details" boolean DEFAULT false NOT NULL;

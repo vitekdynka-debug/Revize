@@ -33,7 +33,8 @@ test('check points of a rack: NE writes an amber defect with its text', async ({
 
   // NE: an amber (žlutá) defect with the text of the point; "V pořádku" is not possible now.
   await checklist.locator('label', { hasText: 'NE' }).nth(1).click();
-  await expect(card.getByLabel('Popis závady')).toHaveValue('Chybí štítek s nosností');
+  // The check point's text becomes a bubble of the description.
+  await expect(card.getByTestId('defect-parts')).toContainText('Chybí štítek s nosností');
   await expect(card.getByRole('button', { name: 'V pořádku' })).toBeDisabled();
   await card.getByRole('button', { name: 'Uložit závadu' }).click();
   await expect(card).toBeHidden();

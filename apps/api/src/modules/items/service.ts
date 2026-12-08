@@ -82,6 +82,7 @@ export function itemStateFilters(query: {
   lastInspection?: 'unchecked' | undefined;
   incomplete?: boolean | undefined;
   noNumber?: boolean | undefined;
+  needsDetails?: boolean | undefined;
 }): SQL[] {
   const filters: SQL[] = [];
   if (query.due === 'overdue') {
@@ -90,6 +91,7 @@ export function itemStateFilters(query: {
     filters.push(sql`${item.nextInspectionDate} <= current_date + ${Number(query.due)}::int`);
   }
   if (query.noNumber) filters.push(sql`${item.itemNumber} is null`);
+  if (query.needsDetails) filters.push(sql`${item.needsDetails}`);
   if (query.incomplete) {
     // A required, not archived field of its type without a value.
     filters.push(sql`exists (
@@ -145,6 +147,7 @@ export function createItemsService(db: Db) {
       nextInspectionDate: row.nextInspectionDate,
       inspectionIntervalMonths: row.inspectionIntervalMonths,
       missingFields: missingRequiredFields(typeFields, row.fieldValues),
+      needsDetails: row.needsDetails,
       retired: row.retiredAt !== null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -405,6 +408,7 @@ export function createItemsService(db: Db) {
         status: input.status,
         nextInspectionDate: input.nextInspectionDate,
         inspectionIntervalMonths: input.inspectionIntervalMonths,
+        needsDetails: input.needsDetails,
         retiredAt:
           input.retired === undefined
             ? undefined
@@ -570,6 +574,7 @@ export function createItemsService(db: Db) {
             fieldValues,
             nextInspectionDate: input.nextInspectionDate ?? null,
             inspectionIntervalMonths: input.inspectionIntervalMonths ?? null,
+            needsDetails: input.needsDetails ?? false,
             createdBy: auth.userId,
           })
           .returning()

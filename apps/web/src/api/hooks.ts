@@ -1,4 +1,10 @@
-import { LOCATION_SEPARATOR, newId, outcomeLabel, recordResultSchema } from '@revize/shared';
+import {
+  LOCATION_SEPARATOR,
+  joinDefectParts,
+  newId,
+  outcomeLabel,
+  recordResultSchema,
+} from '@revize/shared';
 import type {
   ConversionSummary,
   CurrentUser,
@@ -331,6 +337,7 @@ export type ItemQuery = {
   lastInspection?: 'unchecked';
   incomplete?: boolean;
   noNumber?: boolean;
+  needsDetails?: boolean;
   q?: string;
   includeRetired?: boolean;
   sort?: z.output<typeof listItemsQuerySchema>['sort'];
@@ -530,7 +537,14 @@ export function useRecordResult(inspectionId: string) {
         id: parsed.id,
         itemId,
         outcome: parsed.outcome,
-        defectDescription: parsed.outcome === 'defect' ? parsed.defectDescription : null,
+        defectDescription:
+          parsed.outcome !== 'defect'
+            ? null
+            : parsed.defectParts?.length
+              ? joinDefectParts(parsed.defectParts)
+              : parsed.defectDescription,
+        defectParts:
+          parsed.outcome === 'defect' && parsed.defectParts?.length ? parsed.defectParts : null,
         takenOutOfService: parsed.takenOutOfService,
         severity: parsed.severity,
         includeInProtocol: parsed.includeInProtocol,

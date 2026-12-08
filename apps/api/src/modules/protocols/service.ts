@@ -69,7 +69,7 @@ const DETAIL_FIELDS = 3;
 function printedResult(
   result: InspectionItem['result'],
   riskLevels: boolean,
-): Pick<ProtocolItem, 'outcome' | 'defectDescription'> {
+): Pick<ProtocolItem, 'outcome' | 'defectDescription' | 'defectParts'> {
   if (!result) return { outcome: 'unchecked', defectDescription: null };
   const severity = severityOf(result);
   if (!severity) return { outcome: 'ok', defectDescription: null };
@@ -79,10 +79,15 @@ function printedResult(
     return {
       outcome: severity === 'green' ? 'minor' : 'unfit',
       defectDescription: result.defectDescription,
+      defectParts: result.defectParts,
     };
   }
   if (!result.includeInProtocol) return { outcome: 'ok', defectDescription: null };
-  return { outcome: severity, defectDescription: result.defectDescription };
+  return {
+    outcome: severity,
+    defectDescription: result.defectDescription,
+    defectParts: result.defectParts,
+  };
 }
 
 const czechDate = (iso: string | null) => formatDate(iso);

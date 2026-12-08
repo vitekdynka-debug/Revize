@@ -63,6 +63,9 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
      a název typu. Pole _Podtyp_ se připojí za název, např. _Ruční vozík na deskový materiál_.
      Takhle je artikl uvedený i ve sloupci _Typ vybavení_ přílohy 1 a v protokolu, kde nemá číslo
      TZ ani označení, stojí v prvním sloupci místo nich.
+   - **K doplnění:** předběžné artikly založené v terénu jen s fotkami. V detailu artiklu jsou
+     fotky (štítek) vpravo vedle formuláře, klepnutím se otevřou v plné velikosti. Po opsání
+     údajů vypněte přepínač _Předběžný artikl_.
    - **Filtry podle kontrol:** _Příští kontrola_ (po termínu, do 30 / 60 / 90 dní) a _Poslední
      kontrola → Nezkontrolované v poslední kontrole_ (artikl existoval při poslední uzavřené
      kontrole své provozovny, která zahrnovala jeho typ, ale nemá v ní výsledek). Filtry platí
@@ -200,6 +203,10 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
         kontroly (hala, přístup), třeba když jsou jen pro vás. Fotky závad zůstávají.
       - Přepínač **Nezkontrolované v tabulce** (zapamatuje se): vypnutý vynechá artikly bez
         výsledku z tabulky vybavení i z přílohy 1.
+      - V pokynech pro protokol tlačítko _Vložit pokyny typu…_ vloží přednastavený text
+        kteréhokoli typu vybavení.
+      - Závady zapsané jako bubliny: závažné jsou v protokolu červeně a tučně, ostatní černě.
+        Nadpisy závad nebránících provozu jsou černé.
       - **Pokyny k provádění kontrol** jdou v náhledu upravit pro tento protokol (u každého
         typu / kategorie), stejně jako úvodní text; typ vybavení se nemění.
       - **Další zjištění** (v náhledu, _Přidat zjištění_): text a fotky na konec závad, např.

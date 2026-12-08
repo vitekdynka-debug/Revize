@@ -18,3 +18,4 @@ export * from './scan-payload.js';
 export * from './type-merge.js';
 export * from './audit.js';
 export * from './checklist.js';
+export * from './defect-parts.js';

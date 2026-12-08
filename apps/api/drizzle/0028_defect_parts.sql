@@ -1,0 +1,1 @@
+ALTER TABLE "inspection_result" ADD COLUMN "defect_parts" jsonb;

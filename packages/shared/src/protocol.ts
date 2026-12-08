@@ -164,6 +164,8 @@ export interface ProtocolItem {
    */
   outcome: 'ok' | 'green' | 'amber' | 'red' | 'unfit' | 'minor' | 'unchecked';
   defectDescription: string | null;
+  /** The description as bubbles: serious ones are printed red. */
+  defectParts?: { text: string; severe: boolean }[] | null;
   /** data: URLs of defect photo thumbnails. */
   photos: string[];
 }
@@ -499,6 +501,9 @@ export function defectCardTitle(d: ProtocolDefect): string {
     .join(' · ');
 }
 
+/** Red headings only for defects that prevent safe operation (red risk, unfit). */
+export const blocksOperation = (level: DefectLevel) => level === 'red' || level === 'unfit';
+
 /** Heading of a severity group: the level, how many and what it means (once, not per card). */
 export const SEVERITY_GROUP_TITLE: Record<DefectLevel, string> = {
   red: 'Červené riziko',
@@ -540,6 +545,35 @@ export function protocolNoteLines(i: ProtocolItem): string[] {
     i.defectDescription ? `${i.defectDescription} – ${risk}` : SEVERITY_GROUP_TITLE[i.outcome],
   ];
 }
+
+/**
+ * The note as runs of text for printing: the bubbles of the description (serious ones `severe`,
+ * printed red) separated by commas, then the level for racks. Same text as `protocolNoteLines`.
+ */
+export function protocolNoteRuns(i: ProtocolItem): { text: string; severe: boolean }[] {
+  const lines = protocolNoteLines(i);
+  if (!i.defectParts?.length || !isDefect(i.outcome) || !i.defectDescription) {
+    return lines.map((text) => ({ text, severe: false }));
+  }
+  const runs = defectRuns(i.defectParts);
+  const suffix = (lines[0] ?? '').slice(i.defectDescription.length);
+  return suffix ? [...runs, { text: suffix, severe: false }] : runs;
+}
+
+/** Bubbles of a description as runs with their commas: "A, B" with B serious → A, B. */
+export function defectRuns(
+  parts: readonly { text: string; severe: boolean }[],
+): { text: string; severe: boolean }[] {
+  return parts.flatMap((p, index) => [
+    ...(index ? [{ text: ', ', severe: false }] : []),
+    { text: p.text, severe: p.severe },
+  ]);
+}
+
+const runsHtml = (runs: readonly { text: string; severe: boolean }[]) =>
+  runs
+    .map((r) => (r.severe ? `<span class="severe">${escape(r.text)}</span>` : escape(r.text)))
+    .join('');
 
 /** The layout decisions for this protocol (table on page 1 or Příloha 1, photo size, columns). */
 export function protocolLayout(data: ProtocolData): ProtocolLayout & { useAppendix: boolean } {
@@ -758,6 +792,10 @@ td, th { border: 0.75pt solid #000; padding: 0.8mm 1.2mm; vertical-align: middle
 .sev span { font-size: 8pt; font-weight: 400; color: #000; margin-left: 2mm; }
 .place { font-size: 8.5pt; margin: 1.5mm 0 1mm; text-decoration: underline; text-underline-offset: 2px; }
 .sev { break-after: avoid; page-break-after: avoid; }
+/* Defects that do not prevent safe operation (and the added findings): a black heading. */
+.sev.calm { color: #000; }
+/* A serious part of a defect (the reason to take the item out of operation). */
+.severe { color: #e00000; font-weight: 700; }
 /* Rows of cards, each row a block that is never split (Chromium splits cards inside newspaper
    columns and grid rows when printing); cards of a row line up (top, equal height). */
 .flow { margin-bottom: 2mm; }
@@ -778,7 +816,9 @@ ${HEADER_STYLE}
 
 /** Note column: the defect, its risk level after ČSN EN 15635 and, if red, the removal. */
 function noteOf(i: ProtocolItem): string {
-  return protocolNoteLines(i).map(escape).join('<br>');
+  return i.defectParts?.length && isDefect(i.outcome)
+    ? runsHtml(protocolNoteRuns(i))
+    : protocolNoteLines(i).map(escape).join('<br>');
 }
 
 /**
@@ -859,7 +899,11 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
         ? `<div class="what">${escape(defectCardDetails(data, d))}</div>`
         : ''
     }${
-      d.defectDescription ? `<div>${escape(d.defectDescription)}</div>` : ''
+      d.defectParts?.length
+        ? `<div>${runsHtml(defectRuns(d.defectParts))}</div>`
+        : d.defectDescription
+          ? `<div>${escape(d.defectDescription)}</div>`
+          : ''
     }${d.photos.length ? `<div class="photos">${photoTags(d.photos, columns)}</div>` : ''}</div>`;
   // Cards of a severity in rows of `columns`, one after another (a workplace does not start a
   // new row, so no half-empty rows); the workplace (hall) leads each card's title.
@@ -873,7 +917,7 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
         rows.push(`<div class="row">${cards.slice(i, i + columns).join('')}</div>`);
       }
       const places = rows.join('');
-      return `<h2 class="sev">${SEVERITY_GROUP_TITLE[group.severity]} (${group.count})<span>${escape(
+      return `<h2 class="sev${blocksOperation(group.severity) ? '' : ' calm'}">${SEVERITY_GROUP_TITLE[group.severity]} (${group.count})<span>${escape(
         defectGroupMeaning(group.severity),
       )}</span></h2><div class="flow c${columns}">${places}</div>`;
     })
@@ -906,7 +950,7 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
     findingRows.push(`<div class="row">${findingCards.slice(i, i + columns).join('')}</div>`);
   }
   const findingsHtml = findings.length
-    ? `<h2 class="sev">${FINDINGS_TITLE} (${findings.length})</h2><div class="flow c${columns}">${findingRows.join('')}</div>`
+    ? `<h2 class="sev calm">${FINDINGS_TITLE} (${findings.length})</h2><div class="flow c${columns}">${findingRows.join('')}</div>`
     : '';
   const photoPages =
     defects.length || data.overviewPhotos.length || findings.length
