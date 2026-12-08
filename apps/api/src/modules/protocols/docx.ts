@@ -1,4 +1,5 @@
 import {
+  FINDINGS_TITLE,
   LABEL_PHOTO_HEIGHT,
   appendixReference,
   appendixTitle,
@@ -426,6 +427,40 @@ function defectCard(
     ],
   );
 }
+/** A finding added at the end of the defects: its text and photos in a card like a defect's. */
+function findingCard(
+  finding: { text: string; photos: string[] },
+  photoHeight: number,
+  columns: 1 | 2 | 3,
+): Table {
+  const width = Math.floor((CONTENT_WIDTH - (columns - 1) * mm(2)) / columns);
+  const thin = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
+  const box = photoBox(columns, photoHeight, finding.photos.length);
+  const photos = finding.photos
+    .map((p) => imageRun(p, box.width, photoHeight))
+    .filter((r): r is ImageRun => r !== null)
+    .flatMap((r) => [r, new TextRun({ text: ' ', font: FONT })]);
+  return table(
+    [width],
+    [
+      new TableRow({
+        cantSplit: true,
+        children: [
+          new TableCell({
+            children: [
+              ...(finding.text.trim() ? [lines(finding.text.trim().split('\n'), { size: 8 })] : []),
+              ...(photos.length ? [new Paragraph({ children: photos })] : []),
+            ],
+            borders: { top: thin, bottom: thin, left: thin, right: thin },
+            margins: { top: mm(0.8), bottom: mm(0.8), left: mm(1), right: mm(1) },
+            width: { size: width, type: WidthType.DXA },
+          }),
+        ],
+      }),
+    ],
+  );
+}
+
 /** Space below a card (a table needs a paragraph to separate it from the next one). */
 const gap = () =>
   new Paragraph({ spacing: { before: 0, after: 0 }, children: [run('', { size: 4 })] });
@@ -543,6 +578,19 @@ export async function renderProtocolDocx(
         );
       }
     }
+  }
+  const findings = (data.findings ?? []).filter((f) => f.text.trim() || f.photos.length);
+  if (findings.length) {
+    defects.push(
+      new Paragraph({
+        keepNext: true,
+        spacing: { before: mm(3), after: mm(1) },
+        children: [
+          run(`${FINDINGS_TITLE} (${findings.length})`, { bold: true, size: 11, color: RED }),
+        ],
+      }),
+      ...findings.flatMap((f) => [findingCard(f, layout.photoHeight, layout.defectColumns), gap()]),
+    );
   }
   const overview: (Paragraph | Table)[] = [];
   if (data.overviewPhotos.length) {

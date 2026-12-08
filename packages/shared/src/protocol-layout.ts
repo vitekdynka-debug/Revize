@@ -335,6 +335,17 @@ export function planProtocolLayout(
       })),
     ),
   );
+  // Added findings ("Další zjištění") are cards after the defects, like one more severity.
+  const findings = data.findings ?? [];
+  if (findings.length) {
+    groups.push([
+      findings.map((f) => ({
+        titleLength: 0,
+        descriptionLength: f.text.length,
+        photos: f.photos.length,
+      })),
+    ]);
+  }
   const hasPhotoPages = groups.some((g) => g.some((p) => p.length)) || data.overviewPhotos.length;
   const photos = choosePhotoLayout(
     groups,

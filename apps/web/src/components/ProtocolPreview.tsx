@@ -9,24 +9,36 @@ import {
   Menu,
   Modal,
   MultiSelect,
+  Paper,
   SegmentedControl,
   Stack,
   Switch,
   Text,
   Textarea,
 } from '@mantine/core';
-import { DEFAULT_APPENDIX_COLUMNS, withCheckedAtColumn } from '@revize/shared';
+import { DEFAULT_APPENDIX_COLUMNS, newId, withCheckedAtColumn } from '@revize/shared';
 import { IconChevronLeft, IconChevronRight, IconDownload, IconPrinter } from '@tabler/icons-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { DEMO, downloadFile, queryString } from '../api/client.js';
 import {
+  useDeleteFinding,
+  useDeletePhoto,
+  useFindings,
   useOutbox,
+  usePendingPhotos,
+  usePhotos,
   useProtocolColumns,
   useProtocolHtml,
   useProtocolIntros,
+  useSaveFinding,
   useSaveProtocolIntro,
+  useUploadPhoto,
 } from '../api/hooks.js';
+import { usePhotoEditor } from '../field/PhotoEditor.js';
+import { PhotoStrip, useLocalPhotos } from '../field/PhotoStrip.js';
 import { notifyError, notifySaved } from '../lib/notify.js';
+import { cancelPhoto } from '../offline/outbox.js';
+import { pickPhoto, preparePhoto } from '../platform/photos.js';
 
 const COLUMNS_KEY = 'revize.protocol-columns';
 
@@ -178,7 +190,10 @@ function IntroEditor({
       {entries.map((entry) => (
         <Accordion.Item key={entry.key} value={entry.key}>
           <Accordion.Control>
-            Úvodní text tohoto protokolu – {entry.typeName}
+            {entry.kind === 'instructions'
+              ? 'Pokyny k provádění kontrol'
+              : 'Úvodní text tohoto protokolu'}{' '}
+            – {entry.typeName}
             {entry.custom && (
               <Badge ml="xs" size="sm" variant="light">
                 upraveno
@@ -205,7 +220,13 @@ function IntroField({
   editable,
 }: {
   inspectionId: string;
-  entry: { key: string; typeName: string; text: string; custom: boolean };
+  entry: {
+    kind: 'intro' | 'instructions';
+    key: string;
+    typeName: string;
+    text: string;
+    custom: boolean;
+  };
   editable: boolean;
 }) {
   const [text, setText] = useState(entry.text);
@@ -221,7 +242,9 @@ function IntroField({
   return (
     <Stack gap="xs">
       <Textarea
-        aria-label={`Úvodní text protokolu – ${entry.typeName}`}
+        aria-label={`${
+          entry.kind === 'instructions' ? 'Pokyny k provádění kontrol' : 'Úvodní text protokolu'
+        } – ${entry.typeName}`}
         description={
           editable
             ? 'Platí jen pro tuto kontrolu, text u typu vybavení se nemění. Značky v dvojitých závorkách (počty, datum, haly, {{foto_nalepky}}) se doplní až při tisku, takže zůstanou aktuální; {{pocet Žebřík}} je počet jednoho typu.'
@@ -250,6 +273,139 @@ function IntroField({
         </Group>
       )}
     </Stack>
+  );
+}
+
+/**
+ * "Další zjištění" at the end of the defects: free text and photos, e.g. a defect of many pieces
+ * of one kind (only while the inspection is open).
+ */
+function FindingsEditor({
+  inspectionId,
+  opened,
+  editable,
+}: {
+  inspectionId: string;
+  opened: boolean;
+  editable: boolean;
+}) {
+  const findings = useFindings(inspectionId, opened);
+  const save = useSaveFinding(inspectionId);
+  const list = findings.data ?? [];
+  if (!editable && !list.length) return null;
+  return (
+    <Stack gap="xs">
+      <Text fw={600}>Další zjištění (na konec závad)</Text>
+      {list.map((finding, index) => (
+        <FindingField
+          key={finding.id}
+          inspectionId={inspectionId}
+          finding={finding}
+          index={index}
+          editable={editable}
+        />
+      ))}
+      {editable && (
+        <Button
+          variant="light"
+          style={{ alignSelf: 'flex-start' }}
+          loading={save.isPending}
+          onClick={() => save.mutate({ id: newId(), text: '' }, { onError: notifyError })}
+        >
+          Přidat zjištění
+        </Button>
+      )}
+    </Stack>
+  );
+}
+
+function FindingField({
+  inspectionId,
+  finding,
+  index,
+  editable,
+}: {
+  inspectionId: string;
+  finding: { id: string; text: string };
+  index: number;
+  editable: boolean;
+}) {
+  const [text, setText] = useState(finding.text);
+  const save = useSaveFinding(inspectionId);
+  const remove = useDeleteFinding(inspectionId);
+  const photos = usePhotos({ inspectionId });
+  const pending = usePendingPhotos({ owner: 'inspection', inspectionId });
+  const local = useLocalPhotos(
+    useMemo(() => pending.filter((p) => p.findingId === finding.id), [pending, finding.id]),
+  );
+  const upload = useUploadPhoto();
+  const deletePhoto = useDeletePhoto();
+  const editor = usePhotoEditor();
+  const add = async () => {
+    const file = await pickPhoto();
+    if (!file) return;
+    const edit = await editor.edit(file);
+    if (!edit) return;
+    try {
+      await upload.mutateAsync({
+        id: newId(),
+        file: await preparePhoto(file, edit),
+        owner: 'inspection',
+        inspectionId,
+        purpose: 'finding',
+        findingId: finding.id,
+        takenAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      notifyError(error);
+    }
+  };
+  return (
+    <Paper withBorder p="sm">
+      {editor.editor}
+      <Stack gap="xs">
+        <Textarea
+          label={`Zjištění ${index + 1}`}
+          placeholder="Např. Na 12 vozících chybí brzda kolečka – doplnit."
+          autosize
+          minRows={2}
+          value={text}
+          disabled={!editable}
+          onChange={(e) => setText(e.currentTarget.value)}
+          onBlur={() => {
+            if (text !== finding.text)
+              save.mutate({ id: finding.id, text }, { onError: notifyError });
+          }}
+        />
+        <PhotoStrip
+          title="Fotky zjištění"
+          photos={(photos.data ?? []).filter((p) => p.findingId === finding.id)}
+          local={local}
+          busy={upload.isPending}
+          disabled={!editable}
+          onAdd={() => void add()}
+          onDeleteLocal={(p) => void cancelPhoto(p.id)}
+          onDelete={(p) => {
+            if (window.confirm('Smazat fotku?'))
+              deletePhoto.mutate({ id: p.id }, { onError: notifyError });
+          }}
+        />
+        {editable && (
+          <Button
+            variant="subtle"
+            color="red"
+            size="compact-sm"
+            style={{ alignSelf: 'flex-end' }}
+            onClick={() => {
+              if (window.confirm('Smazat zjištění i s jeho fotkami?'))
+                remove.mutate({ id: finding.id }, { onError: notifyError });
+            }}
+          >
+            Smazat zjištění
+          </Button>
+        )}
+      </Stack>
+    </Paper>
   );
 }
 
@@ -526,6 +682,7 @@ export function ProtocolPreview({
             opened={opened}
             editable={editable}
           />
+          <FindingsEditor inspectionId={inspectionId} opened={opened} editable={editable} />
         </Stack>
         {html.isPending && <Loader m="xl" />}
         {html.error && <Alert color="red">{html.error.message}</Alert>}

@@ -248,7 +248,7 @@ function InspectionPhotos({
       <PhotoStrip
         title="Celkové fotky kontroly"
         description="Hala, přístup, situace – nepatří k žádnému artiklu."
-        photos={(photos.data ?? []).filter((p) => p.purpose !== 'label')}
+        photos={(photos.data ?? []).filter((p) => !p.purpose)}
         local={local}
         busy={upload.isPending}
         disabled={readOnly}

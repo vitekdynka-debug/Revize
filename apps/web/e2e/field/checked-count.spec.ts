@@ -83,4 +83,12 @@ test('only defective equipment: the technician enters the total and the label ph
   await page.getByRole('button', { name: 'Uložit pro tento protokol' }).click();
   await expect(preview.getByText('Zkontrolována pracoviště v Hale C1.')).toBeVisible();
   await expect(page.getByText('upraveno')).toBeVisible();
+
+  // A finding at the end of the defects, written in the protocol preview.
+  await page.getByRole('button', { name: 'Přidat zjištění' }).click();
+  const finding = page.getByLabel('Zjištění 1');
+  await finding.fill('Na 12 vozících chybí brzda kolečka.');
+  await finding.blur();
+  await expect(preview.getByText('Další zjištění (1)')).toBeVisible();
+  await expect(preview.getByText('Na 12 vozících chybí brzda kolečka.')).toBeVisible();
 });

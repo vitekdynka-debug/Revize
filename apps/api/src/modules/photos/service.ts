@@ -10,7 +10,7 @@ import { and, asc, eq, isNull, or, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AuthContext } from '../../auth/context.js';
 import type { Db, DbOrTx } from '../../db/client.js';
-import { inspection, inspectionResult, item, photo } from '../../db/schema.js';
+import { inspection, inspectionFinding, inspectionResult, item, photo } from '../../db/schema.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import type { FileStorage } from '../../infra/file-storage.js';
 import type { ImageProcessor } from '../../infra/image-processor.js';
@@ -65,7 +65,8 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
       hasThumbnail: row.thumbnailKey !== null,
       takenAt: row.takenAt?.toISOString() ?? null,
       caption: row.caption,
-      purpose: row.purpose === 'label' ? 'label' : null,
+      purpose: row.purpose === 'label' || row.purpose === 'finding' ? row.purpose : null,
+      findingId: row.findingId,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -168,6 +169,19 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
       try {
         await db.transaction(async (tx) => {
           const owner = await ownerOf(tx, auth, fields);
+          if (fields.findingId) {
+            const [finding] = await tx
+              .select({ id: inspectionFinding.id })
+              .from(inspectionFinding)
+              .where(
+                and(
+                  eq(inspectionFinding.id, fields.findingId),
+                  eq(inspectionFinding.inspectionId, fields.inspectionId ?? ''),
+                  eq(inspectionFinding.organizationId, auth.organizationId),
+                ),
+              );
+            if (!finding) throw notFound('Zjištění v této kontrole neexistuje.');
+          }
           const [row] = await tx
             .insert(photo)
             .values({
@@ -184,6 +198,7 @@ export function createPhotosService(db: Db, files: FileStorage, images: ImagePro
               takenAt: fields.takenAt ? new Date(fields.takenAt) : null,
               caption: fields.caption || null,
               purpose: fields.purpose ?? null,
+              findingId: fields.findingId ?? null,
               createdBy: auth.userId,
             })
             .returning();

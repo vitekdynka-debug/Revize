@@ -95,7 +95,7 @@ export function InspectionPhotosSection({
         <PhotoStrip
           title="Celkové fotky kontroly"
           description="Do protokolu jako Fotodokumentace."
-          photos={all.filter((p) => p.purpose !== 'label')}
+          photos={all.filter((p) => !p.purpose)}
           disabled={!editable}
           onAdd={() => void add(false)}
           onDelete={confirmDelete}

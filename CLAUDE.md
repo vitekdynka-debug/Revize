@@ -187,4 +187,7 @@ pnpm smoke https://localhost admin@revize.local <heslo>   # smoke test of a runn
   and existing cart types (migration 0024) → "Technické vybavení – ostatní".
   `equipment_type.workplace_check` ("Kontrola pracovišť"): only such types print the introduction.
   Office item form creates locations directly (`useCreateLocation`), the field through the outbox.
+- Protocol extras (ADR-0024 addendum): instructions edited per inspection (`instructions:<typeId>`
+  keys), added findings `inspection_finding` + `photo.finding_id` (purpose `finding`) printed after
+  the defect cards; the outbox runs in the office too (`useFieldSync` in the office shell).
 - Next: M1 decision PWA vs Capacitor.

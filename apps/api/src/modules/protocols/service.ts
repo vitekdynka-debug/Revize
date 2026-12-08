@@ -1,5 +1,6 @@
 import {
   ALL_TYPES_INTRO_KEY,
+  instructionsKey,
   LABEL_PHOTO_HEIGHT,
   LABEL_PHOTO_PLACEHOLDER,
   OTHER_EQUIPMENT_CATEGORY,
@@ -43,6 +44,7 @@ import {
   customer,
   equipmentType,
   inspection as inspectionTable,
+  inspectionFinding,
   inspectionResult,
   photo,
   site,
@@ -213,14 +215,26 @@ export function createProtocolsService(
         storageKey: photo.storageKey,
         thumbnailKey: photo.thumbnailKey,
         purpose: photo.purpose,
+        findingId: photo.findingId,
       })
       .from(photo)
       .where(eq(photo.inspectionId, inspectionId))
       .orderBy(photo.createdAt);
-    // The label photo goes into the texts (`{{foto_nalepky}}`), not to Fotodokumentace.
+    // The label photo goes into the texts (`{{foto_nalepky}}`), the photos of added findings to
+    // them; neither to Fotodokumentace.
     const overviewPhotos = hideOverview
       ? []
-      : inspectionPhotos.filter((p) => p.purpose !== 'label').map(refOf);
+      : inspectionPhotos.filter((p) => !p.purpose).map(refOf);
+    // Findings added at the end of the defects ("Další zjištění"), with their photos.
+    const findingRows = await db
+      .select()
+      .from(inspectionFinding)
+      .where(eq(inspectionFinding.inspectionId, inspectionId))
+      .orderBy(inspectionFinding.sortOrder, inspectionFinding.createdAt);
+    const findings = findingRows.map((f) => ({
+      text: f.text,
+      photos: inspectionPhotos.filter((p) => p.findingId === f.id).map(refOf),
+    }));
     const labelPhotos = inspectionPhotos.filter((p) => p.purpose === 'label').map(refOf);
 
     // The tables list every item of the inspection, only the checked ones, or only the defective
@@ -314,11 +328,12 @@ export function createProtocolsService(
         ...new Set(checked.map((i) => i.locationPath[0]).filter((p): p is string => Boolean(p))),
       ];
       const values = { ...valuesOf(next, checkedCount, places), ...counts };
-      const text = [
-        ...new Set(groupTypes.map((t) => fillProtocolTemplate(t.protocolTemplate, values).trim())),
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+      // "Pokyny k provádění kontrol": the types' texts, or the text edited for this protocol
+      // (`instructions:<lead type>`), kept with placeholders for editing.
+      const textTemplate =
+        introOverrides[instructionsKey(group.lead.id)] ??
+        [...new Set(groupTypes.map((t) => t.protocolTemplate.trim()))].filter(Boolean).join('\n\n');
+      const text = fillProtocolTemplate(textTemplate, values).trim();
       // The introduction only for a workplace check ("Kontrola pracovišť"; ladders, racks: none):
       // of the type named like the category, else of the first one with an introduction; edited
       // for this protocol under the category's lead type (ADR-0024). Kept with its placeholders
@@ -367,6 +382,7 @@ export function createProtocolsService(
         text,
         introTemplate,
         intro: fillProtocolTemplate(introTemplate, values),
+        textTemplate,
         addition,
         what,
         values,
@@ -487,6 +503,7 @@ export function createProtocolsService(
       intro: hideIntro ? '' : intro,
       introTemplate,
       overviewPhotos,
+      findings,
       labelPhotos,
       defectsOnly,
       appendix: appendixOf(types, listed, columns.length ? columns : DEFAULT_APPENDIX_COLUMNS),
@@ -570,6 +587,13 @@ export function createProtocolsService(
       ...data,
       sections,
       overviewPhotos: await all(data.overviewPhotos, 1),
+      // Like the defect cards (the layout's columns and photo size).
+      findings: await Promise.all(
+        (data.findings ?? []).map(async (f) => ({
+          ...f,
+          photos: await all(f.photos, layout.defectColumns),
+        })),
+      ),
       labelPhotos,
     };
   }
@@ -734,28 +758,42 @@ export function createProtocolsService(
         false,
         false,
       );
-      // Only protocols with an introduction (a workplace check, or one edited before).
+      // The introduction only where there is one (a workplace check, or one edited before).
       const withText = (entries: ProtocolIntroEntry[]) =>
         entries.filter((e) => e.text.trim() || e.custom);
-      if (data.sections.length > 1) {
-        const custom = overrides[ALL_TYPES_INTRO_KEY];
-        return withText([
-          {
-            key: ALL_TYPES_INTRO_KEY,
-            typeName: 'všechny typy',
-            text: custom ?? data.introTemplate ?? '',
-            custom: custom !== undefined,
-          },
-        ]);
-      }
-      return withText(
-        data.sections.map((s) => ({
-          key: s.typeId!,
+      const intros: ProtocolIntroEntry[] =
+        data.sections.length > 1
+          ? withText([
+              {
+                kind: 'intro',
+                key: ALL_TYPES_INTRO_KEY,
+                typeName: 'všechny typy',
+                text: overrides[ALL_TYPES_INTRO_KEY] ?? data.introTemplate ?? '',
+                custom: overrides[ALL_TYPES_INTRO_KEY] !== undefined,
+              },
+            ])
+          : withText(
+              data.sections.map((s) => ({
+                kind: 'intro' as const,
+                key: s.typeId!,
+                typeName: s.typeName,
+                text: overrides[s.typeId!] ?? s.introTemplate ?? '',
+                custom: overrides[s.typeId!] !== undefined,
+              })),
+            );
+      // "Pokyny k provádění kontrol" of every category of the protocol, also when empty (to
+      // write some for this protocol).
+      const instructions: ProtocolIntroEntry[] = data.sections.map((s) => {
+        const key = instructionsKey(s.typeId!);
+        return {
+          kind: 'instructions',
+          key,
           typeName: s.typeName,
-          text: overrides[s.typeId!] ?? s.introTemplate ?? '',
-          custom: overrides[s.typeId!] !== undefined,
-        })),
-      );
+          text: overrides[key] ?? s.textTemplate ?? '',
+          custom: overrides[key] !== undefined,
+        };
+      });
+      return [...intros, ...instructions];
     },
 
     async columns(

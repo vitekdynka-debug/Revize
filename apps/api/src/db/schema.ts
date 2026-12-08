@@ -402,6 +402,25 @@ export const inspectionResult = pgTable(
 );
 
 /**
+ * A finding added to the end of the protocol's defects by the office ("Další zjištění"), e.g. a
+ * defect of many pieces of one kind; its photos are photos of the inspection with `finding_id`.
+ */
+export const inspectionFinding = pgTable(
+  'inspection_finding',
+  {
+    id: uuid('id').primaryKey(),
+    organizationId: tenant(),
+    inspectionId: uuid('inspection_id')
+      .notNull()
+      .references(() => inspection.id),
+    text: text('text').notNull().default(''),
+    sortOrder: integer('sort_order').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index('inspection_finding_inspection_idx').on(t.inspectionId)],
+);
+
+/**
  * A photo belongs to exactly one owner: the item (nameplate, overview – kept across inspections),
  * an inspection result (defect photos) or the inspection as a whole (hall overview, access).
  */
@@ -424,6 +443,8 @@ export const photo = pgTable(
     caption: text('caption'),
     /** `label`: photo of the inspection label (sticker) printed at `{{foto_nalepky}}`. */
     purpose: text('purpose'),
+    /** A photo of an added finding (purpose `finding`). */
+    findingId: uuid('finding_id').references(() => inspectionFinding.id),
     createdBy: uuid('created_by').references(() => appUser.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

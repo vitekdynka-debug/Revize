@@ -4,6 +4,7 @@ import {
   closeInspectionSchema,
   closePreviewSchema,
   idSchema,
+  inspectionFindingSchema,
   inspectionItemSchema,
   inspectionResultSchema,
   inspectionSchema,
@@ -12,6 +13,7 @@ import {
   protocolIntroSchema,
   recordResultSchema,
   reopenInspectionSchema,
+  saveFindingSchema,
   startInspectionSchema,
 } from '@revize/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -122,7 +124,15 @@ export const inspectionsRoutes: FastifyPluginAsyncZod<{ inspections: Inspections
         tags,
         summary:
           'Úvodní text protokolu upravený jen pro tuto kontrolu (klíč = typ, nebo all pro více typů; null = výchozí text)',
-        params: z.object({ id: idSchema, key: z.union([idSchema, z.literal('all')]) }),
+        params: z.object({
+          id: idSchema,
+          // A type (its introduction), `all` (several types) or `instructions:<type>` (Pokyny).
+          key: z.union([
+            idSchema,
+            z.literal('all'),
+            z.string().regex(/^instructions:[0-9a-f-]{36}$/i),
+          ]),
+        }),
         body: protocolIntroSchema,
         response: { 204: z.null(), ...errors },
       },
@@ -212,6 +222,51 @@ export const inspectionsRoutes: FastifyPluginAsyncZod<{ inspections: Inspections
       },
     },
     (req) => inspections.reopen(authOf(req), req.params.id, req.body.reason),
+  );
+  const findingParams = z.object({ id: idSchema, findingId: idSchema });
+  app.get(
+    '/inspections/:id/findings',
+    {
+      preHandler: read,
+      schema: {
+        tags,
+        summary: 'Další zjištění na konci závad protokolu',
+        params,
+        response: { 200: z.array(inspectionFindingSchema), ...errors },
+      },
+    },
+    (req) => inspections.findings(authOf(req), req.params.id),
+  );
+  app.put(
+    '/inspections/:id/findings/:findingId',
+    {
+      preHandler: perform,
+      schema: {
+        tags,
+        summary: 'Přidat nebo upravit zjištění (ID volí klient)',
+        params: findingParams,
+        body: saveFindingSchema,
+        response: { 200: inspectionFindingSchema, ...errors },
+      },
+    },
+    (req) =>
+      inspections.saveFinding(authOf(req), req.params.id, req.params.findingId, req.body.text),
+  );
+  app.delete(
+    '/inspections/:id/findings/:findingId',
+    {
+      preHandler: perform,
+      schema: {
+        tags,
+        summary: 'Smazat zjištění i s jeho fotkami',
+        params: findingParams,
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (req, reply) => {
+      await inspections.deleteFinding(authOf(req), req.params.id, req.params.findingId);
+      return reply.code(204).send(null);
+    },
   );
   app.delete(
     '/inspections/:id',

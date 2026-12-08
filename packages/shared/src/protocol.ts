@@ -181,6 +181,8 @@ export interface ProtocolSection {
   intro?: string;
   /** The same with its placeholders. */
   introTemplate?: string;
+  /** "Pokyny k provádění kontrol" with their placeholders (editable per inspection). */
+  textTemplate?: string;
 }
 
 export interface ProtocolData {
@@ -206,6 +208,8 @@ export interface ProtocolData {
   intro?: string;
   /** The introduction with its placeholders (edited per inspection, filled in when printed). */
   introTemplate?: string;
+  /** Findings added at the end of the defects ("Další zjištění"): text and photos (data URLs). */
+  findings?: { text: string; photos: string[] }[];
   /** data: URLs of the label (sticker) photos, printed at `{{foto_nalepky}}` in the texts. */
   labelPhotos?: string[];
   /**
@@ -231,6 +235,8 @@ export interface ProtocolData {
 }
 
 export const APPENDIX_TITLE = 'Příloha 1 – tabulka kontrolovaného vybavení';
+/** Heading of the findings added at the end of the defects. */
+export const FINDINGS_TITLE = 'Další zjištění';
 /** Printed instead of the equipment table when it does not fit on the first page. */
 export const APPENDIX_REFERENCE = `Kontrolované vybavení viz ${APPENDIX_TITLE}, která je nedílnou součástí tohoto protokolu.`;
 
@@ -599,6 +605,9 @@ export const protocolIntros = (data: ProtocolData): string[] =>
       : []
     : [...new Set(data.sections.map((s) => (s.intro ?? '').trim()).filter(Boolean))];
 
+/** Key of the "Pokyny k provádění kontrol" of a category edited for one inspection. */
+export const instructionsKey = (typeId: string) => `instructions:${typeId}`;
+
 /** Key of the introduction of a protocol with several types (`inspection.protocol_intros`). */
 export const ALL_TYPES_INTRO_KEY = 'all';
 
@@ -884,10 +893,26 @@ export function renderProtocolHtml(data: ProtocolData, options: ProtocolHtmlOpti
         )
         .join('')}</tbody></table></div>`
     : '';
+  // Findings added by the office at the end of the defects: text and photos, like the cards.
+  const findings = (data.findings ?? []).filter((f) => f.text.trim() || f.photos.length);
+  const findingCards = findings.map(
+    (f) =>
+      `<div class="defect">${
+        f.text.trim() ? `<div>${escape(f.text.trim()).replace(/\n/g, '<br>')}</div>` : ''
+      }${f.photos.length ? `<div class="photos">${photoTags(f.photos, columns)}</div>` : ''}</div>`,
+  );
+  const findingRows: string[] = [];
+  for (let i = 0; i < findingCards.length; i += columns) {
+    findingRows.push(`<div class="row">${findingCards.slice(i, i + columns).join('')}</div>`);
+  }
+  const findingsHtml = findings.length
+    ? `<h2 class="sev">${FINDINGS_TITLE} (${findings.length})</h2><div class="flow c${columns}">${findingRows.join('')}</div>`
+    : '';
   const photoPages =
-    defects.length || data.overviewPhotos.length
+    defects.length || data.overviewPhotos.length || findings.length
       ? `<div class="photo-pages">
 ${defectGroups}
+${findingsHtml}
 ${
   data.overviewPhotos.length
     ? `<div class="keep"><h2 class="sev">Fotodokumentace</h2><div class="photos">${photoTags(data.overviewPhotos)}</div></div>`

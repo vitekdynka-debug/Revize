@@ -190,6 +190,8 @@ export const checkedCountSchema = z.object({
 export const protocolIntroSchema = z.object({ text: z.string().max(20_000).nullable() });
 /** `GET /inspections/:id/protocol-intros`: the introductions as this protocol prints them. */
 export const protocolIntroEntrySchema = z.object({
+  /** `intro`: the text after the dates; `instructions`: "Pokyny k provádění kontrol" of a type. */
+  kind: z.enum(['intro', 'instructions']),
   /** The equipment type (protocol of one type) or `all` (one text for several types). */
   key: z.string(),
   /** "Regál", or "všechny typy" for the common text. */
@@ -201,11 +203,24 @@ export const protocolIntroEntrySchema = z.object({
 });
 export type ProtocolIntroEntry = z.infer<typeof protocolIntroEntrySchema>;
 
-/** Purposes of a photo of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`). */
-export const PHOTO_PURPOSES = ['label'] as const;
+/**
+ * Purposes of a photo of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`),
+ * `finding` = a photo of an added finding (`findingId`).
+ */
+export const PHOTO_PURPOSES = ['label', 'finding'] as const;
 export type PhotoPurpose = (typeof PHOTO_PURPOSES)[number];
 /** `PUT /photos/:id/purpose`: a photo of the inspection becomes the label photo or not. */
-export const photoPurposeSchema = z.object({ purpose: z.enum(PHOTO_PURPOSES).nullable() });
+export const photoPurposeSchema = z.object({ purpose: z.enum(['label']).nullable() });
+
+/** A finding added to the end of the protocol's defects ("Další zjištění"). */
+export const inspectionFindingSchema = z.object({
+  id: idSchema,
+  text: z.string(),
+  sortOrder: z.number().int(),
+});
+export type InspectionFinding = z.infer<typeof inspectionFindingSchema>;
+/** `PUT /inspections/:id/findings/:findingId` (client id; the same text twice changes nothing). */
+export const saveFindingSchema = z.object({ text: z.string().trim().max(5000) });
 
 /** `PUT /inspections/:id/results/:itemId/photos-in-protocol` (office): print the photos or not. */
 export const photosInProtocolSchema = z.object({ photosInProtocol: z.boolean() });
@@ -236,6 +251,8 @@ export const uploadPhotoFieldsSchema = z
     caption: z.string().trim().max(500).optional(),
     /** Only for photos of the inspection: `label` = photo of the inspection sticker. */
     purpose: z.enum(PHOTO_PURPOSES).optional(),
+    /** The added finding the photo belongs to (purpose `finding`). */
+    findingId: idSchema.optional(),
   })
   .superRefine((value, ctx) => {
     const need = (key: 'itemId' | 'inspectionId') => {
@@ -250,6 +267,8 @@ export const uploadPhotoFieldsSchema = z
     if (value.owner === 'inspection') need('inspectionId');
     if (value.purpose && value.owner !== 'inspection')
       ctx.addIssue({ code: 'custom', path: ['purpose'], message: 'Jen u fotek kontroly' });
+    if ((value.purpose === 'finding') !== Boolean(value.findingId))
+      ctx.addIssue({ code: 'custom', path: ['findingId'], message: 'Chybí zjištění fotky' });
   });
 
 export const photoSchema = z.object({
@@ -265,6 +284,7 @@ export const photoSchema = z.object({
   takenAt: z.string().nullable(),
   caption: z.string().nullable(),
   purpose: z.enum(PHOTO_PURPOSES).nullable(),
+  findingId: idSchema.nullable(),
   createdAt: z.string(),
 });
 export type Photo = z.infer<typeof photoSchema>;

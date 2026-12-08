@@ -1,5 +1,6 @@
 import {
   type ClosePreview,
+  type InspectionFinding,
   inspectionIntervalOf,
   nextInspectionDateOf,
   shouldApplyResult,
@@ -22,6 +23,7 @@ import {
   customer,
   equipmentType,
   inspection,
+  inspectionFinding,
   inspectionInspector,
   inspectionResult,
   inspectionTypeScope,
@@ -780,6 +782,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           );
         }
         await tx.delete(inspectionResult).where(eq(inspectionResult.inspectionId, id));
+        await tx.delete(inspectionFinding).where(eq(inspectionFinding.inspectionId, id));
         await tx.delete(inspection).where(eq(inspection.id, id));
         await audit(tx, auth, 'inspection.delete', 'inspection', id, row, {
           deletedResults: resultIds.length,
@@ -898,6 +901,113 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           { key, text },
         );
       });
+    },
+
+    /** Findings added at the end of the protocol's defects ("Další zjištění"), in order. */
+    async findings(auth: AuthContext, inspectionId: string): Promise<InspectionFinding[]> {
+      await get(db, auth, inspectionId);
+      const rows = await db
+        .select()
+        .from(inspectionFinding)
+        .where(eq(inspectionFinding.inspectionId, inspectionId))
+        .orderBy(inspectionFinding.sortOrder, inspectionFinding.createdAt);
+      return rows.map((r) => ({ id: r.id, text: r.text, sortOrder: r.sortOrder }));
+    },
+
+    /** Adds or changes a finding (client id, idempotent); open inspections only, audited. */
+    async saveFinding(
+      auth: AuthContext,
+      inspectionId: string,
+      findingId: string,
+      text: string,
+    ): Promise<InspectionFinding> {
+      return db.transaction(async (tx) => {
+        const row = await lockInspection(tx, auth, inspectionId);
+        if (row.status === 'closed') throw inspectionClosed();
+        const [existing] = await tx
+          .select()
+          .from(inspectionFinding)
+          .where(eq(inspectionFinding.id, findingId));
+        if (existing && existing.inspectionId !== inspectionId) {
+          throw notFound('Zjištění v této kontrole neexistuje.');
+        }
+        if (existing) {
+          if (existing.text !== text) {
+            await tx
+              .update(inspectionFinding)
+              .set({ text, updatedAt: new Date() })
+              .where(eq(inspectionFinding.id, findingId));
+            await audit(
+              tx,
+              auth,
+              'inspection.finding_update',
+              'inspection_finding',
+              findingId,
+              {
+                text: existing.text,
+              },
+              { text },
+            );
+          }
+          return { id: findingId, text, sortOrder: existing.sortOrder };
+        }
+        const [{ count } = { count: 0 }] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(inspectionFinding)
+          .where(eq(inspectionFinding.inspectionId, inspectionId));
+        await tx.insert(inspectionFinding).values({
+          id: findingId,
+          organizationId: auth.organizationId,
+          inspectionId,
+          text,
+          sortOrder: count,
+        });
+        await audit(tx, auth, 'inspection.finding_create', 'inspection_finding', findingId, null, {
+          inspectionId,
+          text,
+        });
+        return { id: findingId, text, sortOrder: count };
+      });
+    },
+
+    /** Removes a finding with its photos (open inspections only, audited). */
+    async deleteFinding(auth: AuthContext, inspectionId: string, findingId: string) {
+      const removed = await db.transaction(async (tx) => {
+        const row = await lockInspection(tx, auth, inspectionId);
+        if (row.status === 'closed') throw inspectionClosed();
+        const [existing] = await tx
+          .select()
+          .from(inspectionFinding)
+          .where(
+            and(
+              eq(inspectionFinding.id, findingId),
+              eq(inspectionFinding.inspectionId, inspectionId),
+            ),
+          );
+        if (!existing) return [];
+        const photos = await tx
+          .select({ id: photo.id, storageKey: photo.storageKey, thumbnailKey: photo.thumbnailKey })
+          .from(photo)
+          .where(eq(photo.findingId, findingId));
+        if (photos.length) await tx.delete(photo).where(eq(photo.findingId, findingId));
+        await tx.delete(inspectionFinding).where(eq(inspectionFinding.id, findingId));
+        await audit(
+          tx,
+          auth,
+          'inspection.finding_delete',
+          'inspection_finding',
+          findingId,
+          existing,
+          {
+            deletedPhotos: photos.length,
+          },
+        );
+        return photos;
+      });
+      for (const p of removed) {
+        await files?.delete(p.storageKey);
+        if (p.thumbnailKey) await files?.delete(p.thumbnailKey);
+      }
     },
 
     /** Office: print the defect photos of one result in the protocol or not (audited). */

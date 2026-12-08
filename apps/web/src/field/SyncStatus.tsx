@@ -57,7 +57,8 @@ export function useFieldSync(userId: string) {
     const unsubscribe = onCommandSent(() => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        for (const key of ['inspection-items', 'inspections', 'photos', 'items']) {
+        // The protocol preview too: a photo sent from the office shows in it.
+        for (const key of ['inspection-items', 'inspections', 'photos', 'items', 'protocol']) {
           void client.invalidateQueries({ queryKey: [key] });
         }
       }, 300);

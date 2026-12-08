@@ -214,8 +214,8 @@ describe('organization settings and protocol', () => {
         'GET',
         `/api/inspections/${id}/protocol-intros?equipmentTypeIds=${ladderTypeId},${rack}`,
       )
-    ).json<{ key: string }[]>();
-    expect(intros).toEqual([]);
+    ).json<{ kind: string; key: string }[]>();
+    expect(intros.filter((i) => i.kind === 'intro')).toEqual([]);
     await api('PUT', `/api/inspections/${id}/protocol-intros/all`, {
       text: 'Kontrola regálů a žebříků v Hale C1.',
     });
@@ -608,9 +608,9 @@ describe('only defective equipment in the protocol', () => {
     expect(xml).toContain('<w:drawing>');
 
     // The introduction can be edited for this protocol only; the type keeps its text.
-    const intros = (await api('GET', `/api/inspections/${id}/protocol-intros`)).json<
-      { key: string; text: string; custom: boolean }[]
-    >();
+    const intros = (await api('GET', `/api/inspections/${id}/protocol-intros`))
+      .json<{ kind: string; key: string; text: string; custom: boolean }[]>()
+      .filter((e) => e.kind === 'intro');
     expect(intros).toHaveLength(1);
     expect(intros[0]).toMatchObject({ key: ladderTypeId, custom: false });
     // The editor gets the text with its placeholders: numbers stay current when changed later.
@@ -757,5 +757,69 @@ describe('protocol categories', () => {
     expect(Object.keys(unzipSync(new Uint8Array(zip.rawPayload)))).toEqual([
       'protokol-Provozovna-Brno-2026-11-03-Technicke-vybaveni-ostatni.pdf',
     ]);
+  }, 60_000);
+});
+
+describe('protocol texts and added findings', () => {
+  it('edits the instructions for one protocol and adds findings with photos at the end', async () => {
+    const { id } = await inspectionWithResults();
+    const key = `instructions:${ladderTypeId}`;
+    const entries = (await api('GET', `/api/inspections/${id}/protocol-intros`)).json<
+      { kind: string; key: string; text: string; custom: boolean }[]
+    >();
+    const instructions = entries.find((e) => e.kind === 'instructions')!;
+    expect(instructions.key).toBe(key);
+    expect(instructions.text).toContain('Žebříky');
+    expect(
+      (
+        await api('PUT', `/api/inspections/${id}/protocol-intros/${key}`, {
+          text: '# Žebříky\n• Kontrola dle ČSN EN 131-2 provedena {{datum_kontroly}}.',
+        })
+      ).statusCode,
+    ).toBe(204);
+    const edited = (await api('GET', `/api/inspections/${id}/protocol.html`)).body;
+    // The edited text, its placeholder filled in when printed.
+    expect(edited).toMatch(/Kontrola dle ČSN EN 131-2 provedena \d{2}\/\d{2}\/\d{4}/);
+    expect(edited).not.toContain('{{datum_kontroly}}');
+
+    // A finding with a photo, printed after the defects; its photo not in Fotodokumentace.
+    const findingId = newId();
+    const saved = await api('PUT', `/api/inspections/${id}/findings/${findingId}`, {
+      text: 'Na 12 vozících chybí brzda kolečka.',
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    const jpeg = await sharp({
+      create: { width: 400, height: 300, channels: 3, background: '#00f' },
+    })
+      .jpeg()
+      .toBuffer();
+    const photo = await upload(
+      `/api/photos/${newId()}`,
+      { owner: 'inspection', inspectionId: id, purpose: 'finding', findingId },
+      jpeg,
+      'image/jpeg',
+    );
+    expect(photo.statusCode, photo.body).toBe(201);
+    expect(photo.json().findingId).toBe(findingId);
+    expect((await api('GET', `/api/inspections/${id}/findings`)).json()).toEqual([
+      { id: findingId, text: 'Na 12 vozících chybí brzda kolečka.', sortOrder: 0 },
+    ]);
+    const html = (await api('GET', `/api/inspections/${id}/protocol.html`)).body;
+    expect(html).toContain('Další zjištění (1)');
+    expect(html).toContain('Na 12 vozících chybí brzda kolečka.');
+    expect(html.indexOf('Další zjištění')).toBeGreaterThan(html.indexOf('Červené riziko'));
+    expect(html).not.toContain('Fotodokumentace');
+    const docx = await api('GET', `/api/inspections/${id}/protocol.docx`);
+    const xml = strFromU8(unzipSync(new Uint8Array(docx.rawPayload))['word/document.xml']!);
+    expect(xml).toContain('Na 12 vozících chybí brzda kolečka.');
+
+    // Deleting the finding takes its photo along.
+    await api('DELETE', `/api/inspections/${id}/findings/${findingId}`);
+    expect((await api('GET', `/api/inspections/${id}/findings`)).json()).toEqual([]);
+    expect((await api('GET', `/api/photos?inspectionId=${id}`)).json()).toEqual([]);
+    await api('POST', `/api/inspections/${id}/close`, {});
+    expect(
+      errorCode(await api('PUT', `/api/inspections/${id}/findings/${newId()}`, { text: 'x' })),
+    ).toBe('inspection_closed');
   }, 60_000);
 });

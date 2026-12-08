@@ -56,3 +56,13 @@ příští kontroly). Artikly bez závady (např. žebřík) do takového protok
 - Popis artiklu pod kategorií začíná jeho vlastním typem („Ruční vozík s opěrnými tyčemi ·
   500 kg“); poznámka u typů vyhovuje / nevyhovuje je jen popis závady (ANO/NE říká zbytek);
   typ bez vypsaných artiklů nemá tabulku.
+
+## Doplnění 2026-12-08: pokyny pro protokol a další zjištění
+
+- Text _Pokyny k provádění kontrol_ jde upravit pro jednu kontrolu (`inspection.protocol_intros`
+  pod klíčem `instructions:<vedoucí typ kategorie>`, se značkami, vyplní se při tisku).
+- **Další zjištění** (`inspection_finding`: text, pořadí; fotky jsou fotky kontroly s
+  `purpose = 'finding'` a `photo.finding_id`) se tisknou za kartami závad jako karty
+  (PDF, náhled, Word); nejdou do Fotodokumentace. Zakládá je a maže kancelář v náhledu
+  protokolu u otevřené kontroly (`GET|PUT|DELETE /inspections/:id/findings/:findingId`);
+  smazání zjištění smaže i jeho fotky, smazání kontroly i zjištění.

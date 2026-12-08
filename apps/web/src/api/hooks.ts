@@ -18,6 +18,7 @@ import type {
   importSuggestionSchema,
   Location,
   Organization,
+  InspectionFinding,
   Photo,
   ProtocolIntroEntry,
   ServerStatus,
@@ -723,8 +724,10 @@ export interface PhotoUpload {
   itemId?: string;
   inspectionId?: string;
   takenAt?: string;
-  /** Photos of the inspection: `label` = the inspection sticker (`{{foto_nalepky}}`). */
-  purpose?: 'label';
+  /** Photos of the inspection: `label` = the inspection sticker, `finding` = of an added finding. */
+  purpose?: 'label' | 'finding';
+  /** The added finding (purpose `finding`). */
+  findingId?: string;
 }
 
 const PHOTO_LABELS: Record<PhotoOwner, string> = {
@@ -761,6 +764,7 @@ export function useUploadPhoto() {
           inspectionId: fields.inspectionId ?? null,
           draft: false,
           ...(fields.purpose ? { purpose: fields.purpose } : {}),
+          ...(fields.findingId ? { findingId: fields.findingId } : {}),
           createdAt: new Date().toISOString(),
         },
       );
@@ -818,6 +822,39 @@ export function useSaveCheckedCount(inspectionId: string) {
     mutationFn: ({ equipmentTypeId, count }) =>
       api.put(`/inspections/${inspectionId}/checked-counts/${equipmentTypeId}`, { count }),
     onSuccess: (saved) => client.setQueryData(['inspections', inspectionId], saved),
+  });
+}
+
+/** Findings added at the end of the protocol's defects ("Další zjištění"). */
+export const useFindings = (inspectionId: string, enabled = true) =>
+  useQuery<InspectionFinding[], ApiRequestError>({
+    queryKey: ['findings', inspectionId],
+    queryFn: () => api.get(`/inspections/${inspectionId}/findings`),
+    enabled,
+  });
+
+/** Adds or changes a finding (client id). */
+export function useSaveFinding(inspectionId: string) {
+  const client = useQueryClient();
+  return useMutation<InspectionFinding, ApiRequestError, { id: string; text: string }>({
+    mutationFn: ({ id, text }) => api.put(`/inspections/${inspectionId}/findings/${id}`, { text }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['findings', inspectionId] });
+      void client.invalidateQueries({ queryKey: ['protocol', inspectionId] });
+    },
+  });
+}
+
+/** Removes a finding with its photos. */
+export function useDeleteFinding(inspectionId: string) {
+  const client = useQueryClient();
+  return useMutation<void, ApiRequestError, { id: string }>({
+    mutationFn: ({ id }) => api.delete(`/inspections/${inspectionId}/findings/${id}`),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['findings', inspectionId] });
+      void client.invalidateQueries({ queryKey: ['photos'] });
+      void client.invalidateQueries({ queryKey: ['protocol', inspectionId] });
+    },
   });
 }
 

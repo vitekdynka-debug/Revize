@@ -50,7 +50,9 @@ export interface PhotoBlobRow {
    */
   draft: boolean;
   /** `label`: a photo of the inspection label (sticker) for the protocol. */
-  purpose?: 'label';
+  purpose?: 'label' | 'finding';
+  /** The added finding of a `finding` photo. */
+  findingId?: string;
   createdAt: string;
 }
 
