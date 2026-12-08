@@ -1,4 +1,4 @@
-import { newId } from '@revize/shared';
+import { addMonths, localDay, newId } from '@revize/shared';
 import { eq } from 'drizzle-orm';
 import { strFromU8, unzipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
@@ -94,9 +94,12 @@ describe('closing and reopening inspections', () => {
 
     const closed = await api('POST', `/api/inspections/${id}/close`, {});
     expect(closed.statusCode).toBe(200);
-    expect(closed.json()).toMatchObject({ status: 'closed', nextInspectionDate: '2027-11-03' });
+    // Counted from the day the items were checked (today here), not the inspection date
+    // (2026-11-03): an inspection started earlier is not due a few days too early.
+    const due = addMonths(localDay(new Date().toISOString()), 12);
+    expect(closed.json()).toMatchObject({ status: 'closed', nextInspectionDate: due });
     const [checked] = await ctx.database.db.select().from(item).where(eq(item.id, items[0]!.id));
-    expect(checked!.nextInspectionDate).toBe('2027-11-03');
+    expect(checked!.nextInspectionDate).toBe(due);
     const [unchecked] = await ctx.database.db.select().from(item).where(eq(item.id, items[2]!.id));
     expect(unchecked!.nextInspectionDate).not.toBe('2027-11-03');
 

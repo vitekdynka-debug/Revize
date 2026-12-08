@@ -67,11 +67,28 @@ export function checkDays(
  * that, for a checked item, the one closing would write (inspection date + its interval).
  */
 export function projectedNextInspection(
-  item: { result: unknown; intervalMonths: number; nextInspectionDate: string | null },
+  item: {
+    result: { checkedAt?: string | null } | null;
+    intervalMonths: number;
+    nextInspectionDate: string | null;
+  },
   inspection: { status: string; inspectionDate: string; nextInspectionDate?: string | null },
 ): string | null {
   if (inspection.status === 'closed' || !item.result) return item.nextInspectionDate;
-  return nextInspectionDateOf(inspection.inspectionDate, item.intervalMonths, null);
+  return nextInspectionDateOf(
+    checkDayOf(inspection.inspectionDate, item.result.checkedAt),
+    item.intervalMonths,
+    null,
+  );
+}
+
+/**
+ * The day the next inspection is counted from: the day the item was checked (an inspection
+ * started on the 29th and checked on the 7th is due a year after the 7th), else the inspection
+ * date.
+ */
+export function checkDayOf(inspectionDate: string, checkedAt?: string | null): string {
+  return checkedAt ? localDay(checkedAt) : inspectionDate;
 }
 
 /**

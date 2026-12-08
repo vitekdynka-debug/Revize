@@ -21,6 +21,7 @@ import {
 import {
   LOCATION_SEPARATOR,
   addMonths,
+  checkDayOf,
   checkDays,
   localDay,
   normalizeDesignation,
@@ -284,7 +285,13 @@ export function InspectionDetailPage() {
   const open = data.status === 'open';
   // The earliest next inspection by the items' intervals (item → location → site → type).
   const interval = Math.min(...(items.data ?? []).map((i) => i.intervalMonths));
-  const defaultNext = addMonths(data.inspectionDate, Number.isFinite(interval) ? interval : 12);
+  // The nearest next date: each checked item from the day it was checked (as closing sets it).
+  const checkedNext = (items.data ?? [])
+    .filter((i) => i.result)
+    .map((i) => addMonths(checkDayOf(data.inspectionDate, i.result!.checkedAt), i.intervalMonths))
+    .sort();
+  const defaultNext =
+    checkedNext[0] ?? addMonths(data.inspectionDate, Number.isFinite(interval) ? interval : 12);
 
   return (
     <Stack>

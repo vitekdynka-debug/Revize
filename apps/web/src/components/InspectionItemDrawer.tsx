@@ -26,6 +26,7 @@ import {
   type DefectPart,
 } from '@revize/shared';
 import { DefectPartsInput, withPending } from './DefectPartsInput.js';
+import { PhotoBeside } from './PhotoBeside.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -244,6 +245,8 @@ function Photos({
   editable: boolean;
 }) {
   const photos = usePhotos({ itemId: item.id, inspectionId });
+  // A photo on the free part of the screen next to the drawer (the form stays usable).
+  const [beside, setBeside] = useState<Photo | null>(null);
   const upload = useUploadPhoto();
   const remove = useDeletePhoto();
   const move = useMovePhoto(inspectionId);
@@ -292,10 +295,12 @@ function Photos({
   return (
     <>
       {editor.editor}
+      <PhotoBeside photo={beside} drawerWidth="min(780px, 100vw)" onClose={() => setBeside(null)} />
       <PhotoStrip
         title="Fotky závady"
         description="Tisknou se do protokolu u závady."
         photos={defectPhotos}
+        onOpenBeside={setBeside}
         disabled={!editable || !hasResult}
         onAdd={() => void add('result')}
         onDelete={confirmDelete}
@@ -307,6 +312,7 @@ function Photos({
         title="Fotky artiklu"
         description="Výrobní štítek, celkový pohled – zůstávají u artiklu, do protokolu se netisknou."
         photos={itemPhotos}
+        onOpenBeside={setBeside}
         onAdd={() => void add('item')}
         onDelete={confirmDelete}
         photoAction={

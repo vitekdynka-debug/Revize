@@ -238,11 +238,24 @@ export function missingRequiredFields(
     .map((f) => f.label);
 }
 
+/** A year ("Rok výroby"): printed as 2003, not with a thousands space (2 003). */
+export function isYearField(field: Pick<FieldDefinition, 'key' | 'label'>): boolean {
+  return field.key === 'year' || /(^|\s)rok(\s|$)/i.test(field.label);
+}
+
+/** A number of a field as text: grouped by thousands ("2 200"), years not ("2003"). */
+export function formatFieldNumber(
+  field: Pick<FieldDefinition, 'key' | 'label'>,
+  value: number,
+): string {
+  return isYearField(field) ? String(value) : value.toLocaleString('cs-CZ');
+}
+
 function formatFieldValue(field: FieldDefinition, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'ano' : 'ne';
   if (Array.isArray(value)) return value.join(', ');
   if (field.kind === 'date' && typeof value === 'string') return formatDate(value.slice(0, 10));
-  const text = typeof value === 'number' ? value.toLocaleString('cs-CZ') : String(value);
+  const text = typeof value === 'number' ? formatFieldNumber(field, value) : String(value);
   return field.unit ? `${text} ${field.unit}` : text;
 }
 

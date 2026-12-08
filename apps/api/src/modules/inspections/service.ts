@@ -1,6 +1,7 @@
 import {
   type ClosePreview,
   type InspectionFinding,
+  checkDayOf,
   inspectionIntervalOf,
   joinDefectParts,
   nextInspectionDateOf,
@@ -701,7 +702,7 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           }
         }
         const checked = await tx
-          .select({ item, pathIds: location.pathIds })
+          .select({ item, pathIds: location.pathIds, checkedAt: inspectionResult.checkedAt })
           .from(inspectionResult)
           .innerJoin(item, eq(item.id, inspectionResult.itemId))
           .leftJoin(location, eq(location.id, item.locationId))
@@ -712,9 +713,14 @@ export function createInspectionsService(db: Db, files?: FileStorage) {
           checked.map((c) => ({ ...c.item, pathIds: c.pathIds })),
         );
         const dates: string[] = [];
-        for (const { item: target } of checked) {
+        for (const { item: target, checkedAt } of checked) {
           const interval = intervals.get(target.id) ?? 12;
-          const next = nextInspectionDateOf(row.inspectionDate, interval, input.nextInspectionDate);
+          // From the day the item was checked (not the day the inspection was started).
+          const next = nextInspectionDateOf(
+            checkDayOf(row.inspectionDate, checkedAt.toISOString()),
+            interval,
+            input.nextInspectionDate,
+          );
           dates.push(next);
           if (target.nextInspectionDate === next) continue;
           await tx

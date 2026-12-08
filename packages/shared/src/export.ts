@@ -6,7 +6,7 @@ import type { InspectionItem, Severity } from './api/inspections.js';
 import { LOCATION_SEPARATOR } from './api/master-data.js';
 import { formatDate, formatDateTime, localDay } from './dates.js';
 import type { FieldDefinition } from './equipment-fields.js';
-import { itemTypeLabel } from './equipment-fields.js';
+import { formatFieldNumber, itemTypeLabel } from './equipment-fields.js';
 import {
   FIT_DEFECT_TITLES,
   FIT_LABELS,
@@ -444,7 +444,7 @@ export function appendixRow(
     if (key.startsWith('field:')) {
       const field = type?.fieldDefinitions.find((f) => f.key === key.slice(6));
       const cell = field ? fieldCell(field, item.fieldValues[field.key]) : null;
-      return cell === null ? '' : typeof cell === 'number' ? cell.toLocaleString('cs-CZ') : cell;
+      return cell === null ? '' : typeof cell === 'number' ? formatFieldNumber(field!, cell) : cell;
     }
     switch (key) {
       case 'itemNumber':

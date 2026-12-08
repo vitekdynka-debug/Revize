@@ -77,7 +77,8 @@ describe('inspection intervals', () => {
       await api('PUT', `/api/inspections/${id}/results/${item.id}`, {
         id: newId(),
         outcome: 'ok',
-        recordedAt: new Date().toISOString(),
+        // Checked on the inspection date: the next date is counted from the day of the check.
+        recordedAt: '2026-11-03T09:00:00.000Z',
       });
     }
     // Closed without a common date: each item by its own interval.

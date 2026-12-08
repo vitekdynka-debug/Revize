@@ -12,6 +12,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import {
+  ITEM_NUMBER_MAX_LENGTH,
   ITEM_STATUS_LABELS,
   LOCATION_SEPARATOR,
   buildFieldValuesSchema,
@@ -470,7 +471,9 @@ export function ItemForm({
                 value={itemNumber}
                 error={errors.itemNumber}
                 onChange={(e) =>
-                  setItemNumber(e.currentTarget.value.replace(/\D/g, '').slice(0, 5))
+                  setItemNumber(
+                    e.currentTarget.value.replace(/\D/g, '').slice(0, ITEM_NUMBER_MAX_LENGTH),
+                  )
                 }
               />
               <TextInput
@@ -531,7 +534,9 @@ export function ItemForm({
                   value={piece.itemNumber}
                   error={errors[`pieces.${index}.itemNumber`]}
                   onChange={(e) => {
-                    const value = e.currentTarget.value.replace(/\D/g, '').slice(0, 5);
+                    const value = e.currentTarget.value
+                      .replace(/\D/g, '')
+                      .slice(0, ITEM_NUMBER_MAX_LENGTH);
                     setPieces((current) =>
                       current.map((p, i) => (i === index ? { ...p, itemNumber: value } : p)),
                     );

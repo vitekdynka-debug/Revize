@@ -14,6 +14,7 @@ import {
   inspectionIntervalOf,
   nextInspectionDateOf,
   placeOf,
+  checkDayOf,
   combinedIntroTemplate,
   defectsOnlyNotes,
   appendixTitle,
@@ -314,5 +315,22 @@ describe('category counts in texts', () => {
       ['Technické vybavení – ostatní', 'b', ['a', 'b']],
       ['Žebřík', 'c', ['c']],
     ]);
+  });
+});
+
+describe('next inspection from the day of the check', () => {
+  it('counts from the day the item was checked, else the inspection date', () => {
+    expect(checkDayOf('2026-11-29', '2026-12-07T09:30:00.000Z')).toBe('2026-12-07');
+    expect(checkDayOf('2026-11-29', null)).toBe('2026-11-29');
+    expect(
+      projectedNextInspection(
+        {
+          result: { checkedAt: '2026-12-07T09:30:00.000Z' },
+          intervalMonths: 12,
+          nextInspectionDate: null,
+        },
+        { status: 'open', inspectionDate: '2026-11-29' },
+      ),
+    ).toBe('2027-12-07');
   });
 });

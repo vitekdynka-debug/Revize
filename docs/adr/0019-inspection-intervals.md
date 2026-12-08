@@ -23,3 +23,9 @@ halách (např. vysoký provoz vozíků) se kontroluje častěji, u jednotlivýc
 - Seznam artiklů kontroly (`GET /inspections/:id/items`) nese `intervalMonths` (platný interval).
 - Změna intervalu se projeví až při dalším uzavření kontroly; uložená data příští kontroly se
   zpětně nepřepočítávají.
+
+## Doplnění 2026-12-08: od dne kontroly artiklu
+
+Datum příští kontroly se počítá **ode dne, kdy byl artikl zkontrolován** (`checkDayOf`: den
+z `checked_at` v Praze), ne od data založení kontroly – kontrola založená 29. 11. a provedená 7. 12. má příští termín za rok od 7. 12. Platí pro uzavření kontroly, protokol, exporty
+i nabídnuté datum v kanceláři. Ručně zadané datum pro celou kontrolu má dál přednost.

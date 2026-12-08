@@ -191,16 +191,21 @@ test('office: company settings, inspection overview, protocol PDF, close and reo
   await page.getByRole('menuitem', { name: 'Výsledky – CSV' }).click();
   expect(readFileSync(await (await csv).path(), 'utf8')).toContain('Číslo TZ;Označení;');
 
-  // Before closing the next inspection is shown by the intervals (12 months by default).
-  await expect(page.getByText('03/11/2027 (podle intervalu)')).toBeVisible();
+  // Before closing the next inspection is shown by the intervals (12 months by default),
+  // counted from the day the items were checked (today here, not the inspection date).
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dueIso = `${now.getFullYear() + 1}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const dueText = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear() + 1}`;
+  await expect(page.getByText(`${dueText} (podle intervalu)`)).toBeVisible();
   // Closing sets the next inspection date of the checked items.
   await page.getByRole('button', { name: 'Uzavřít kontrolu' }).click();
   await expect(page.getByText('1 artiklů zůstalo nezkontrolovaných')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Uzavřít kontrolu' }).click();
   await expect(page.getByText('Uzavřená', { exact: true })).toBeVisible();
-  await expect(page.getByText('03/11/2027', { exact: true })).toBeVisible();
+  await expect(page.getByText(dueText, { exact: true })).toBeVisible();
   const item = await (await page.request.get(`/api/items/${byNumber['30001']}`)).json();
-  expect(item.nextInspectionDate).toBe('2027-11-03');
+  expect(item.nextInspectionDate).toBe(dueIso);
 
   // Historie změn: who closed the inspection.
   await page.getByRole('navigation').getByRole('link', { name: 'Historie změn' }).click();

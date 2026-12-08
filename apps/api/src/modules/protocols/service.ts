@@ -11,6 +11,7 @@ import {
   checkDays,
   inspectionDaysText,
   projectedNextInspection,
+  checkDayOf,
   appendixRow,
   DEFAULT_APPENDIX_COLUMNS,
   photoBox,
@@ -311,17 +312,26 @@ export function createProtocolsService(
       const { category, types: groupTypes } = group;
       const ids = new Set(groupTypes.map((t) => t.id));
       const typeOf = (id: string) => groupTypes.find((t) => t.id === id)!;
-      // Before closing: the earliest next date of the items (each by its interval:
-      // item → location → site → type).
-      const intervals = items
-        .filter((i) => ids.has(i.equipmentTypeId))
-        .map((i) => i.intervalMonths);
+      // Before closing: the earliest next date of the checked items, each counted from the day
+      // it was checked by its interval (item → location → site → type).
+      const groupItems = items.filter((i) => ids.has(i.equipmentTypeId));
+      const checkedNext = groupItems
+        .filter((i) => i.result)
+        .map((i) =>
+          nextInspectionDateOf(
+            checkDayOf(inspection.inspectionDate, i.result!.checkedAt),
+            i.intervalMonths,
+            null,
+          ),
+        )
+        .sort();
       const next =
         inspection.nextInspectionDate ??
+        checkedNext[0] ??
         nextInspectionDateOf(
           inspection.inspectionDate,
-          intervals.length
-            ? Math.min(...intervals)
+          groupItems.length
+            ? Math.min(...groupItems.map((i) => i.intervalMonths))
             : Math.min(...groupTypes.map((t) => t.defaultIntervalMonths)),
           null,
         );
