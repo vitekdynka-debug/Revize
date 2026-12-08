@@ -23,7 +23,12 @@ describe('parseScanPayload', () => {
         itemNumber: '12447',
       });
     }
-    expect(parseScanPayload('TZ: 123456')).toEqual({ kind: 'qr', code: 'TZ: 123456' });
+    expect(parseScanPayload('TZ: 123 456')).toEqual({
+      kind: 'digits',
+      code: 'TZ: 123 456',
+      itemNumber: '123456',
+    });
+    expect(parseScanPayload('TZ: 1234567')).toEqual({ kind: 'qr', code: 'TZ: 1234567' });
     expect(parseScanPayload('TZA1')).toEqual({ kind: 'qr', code: 'TZA1' });
   });
 

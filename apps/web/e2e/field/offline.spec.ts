@@ -24,6 +24,7 @@ test('without a connection results and photos stay on the device, survive a relo
   for (const digit of '05001') {
     await page.getByRole('dialog').getByRole('button', { name: digit, exact: true }).click();
   }
+  await page.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click();
   await sheet(page).getByRole('button', { name: 'Vyhovuje', exact: true }).click();
   await expect(page.getByTestId('progress')).toHaveText('1 / 3 zkontrolováno');
 

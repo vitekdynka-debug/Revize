@@ -1,6 +1,6 @@
 import { Button, type ButtonProps, Group, Modal, SimpleGrid, Stack, Text } from '@mantine/core';
 import { IconBackspace } from '@tabler/icons-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePress } from './press.js';
 
 export interface NumberPadProps {
@@ -43,10 +43,25 @@ export function NumberPad({ opened, onClose, onNumber, tokens = [] }: NumberPadP
     const next = digits + key;
     setDigits(next);
     setNotFound(false);
-    // A 5-digit číslo TZ opens by itself; a designation with letters when it is unambiguous.
-    const letters = /\p{L}/u.test(next);
-    if ((letters || next.length === 5) && onNumber(next, false)) close();
+    // No lookup while typing (numbers have 4 to 6 digits): only OK (or Enter) looks up.
   };
+  // A keyboard (or a keyboard-wedge scanner) types into the pad too; Enter looks up.
+  useEffect(() => {
+    if (!opened) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        confirm();
+      } else if (/^\d$/.test(event.key)) {
+        type(event.key);
+      } else if (event.key === 'Backspace') {
+        setDigits((d) => d.slice(0, -1));
+        setNotFound(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const confirm = () => {
     if (digits === '') return;
     if (onNumber(digits, true)) close();
@@ -121,10 +136,9 @@ export function NumberPad({ opened, onClose, onNumber, tokens = [] }: NumberPadP
           </PadKey>
         </SimpleGrid>
         <Text size="xs" c="dimmed" ta="center">
-          Pětimístné číslo se otevře samo. Čtyřmístné zadejte s nulou na začátku (04001), jiné
-          potvrďte OK.
+          Číslo TZ (4 až 6 číslic) potvrďte OK nebo Enterem.
           {tokens.length > 0 &&
-            ' Označení zadejte v pořadí, jak je na štítku (AG + 01, nebo 01 + ŽLS); otevře se samo.'}
+            ' Označení zadejte v pořadí, jak je na štítku (AG + 01, nebo 01 + ŽLS) a potvrďte OK.'}
         </Text>
       </Stack>
     </Modal>

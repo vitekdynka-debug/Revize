@@ -17,12 +17,13 @@ describe('designation keys for the number pad', () => {
 });
 
 describe('item number', () => {
-  it('accepts číslo TZ up to 5 digits and ignores leading zeros', () => {
+  it('accepts číslo TZ up to 6 digits and ignores leading zeros', () => {
     expect(canonicalItemNumber('01234')).toBe('1234');
     expect(canonicalItemNumber(' 12345 ')).toBe('12345');
     expect(canonicalItemNumber('7')).toBe('7');
     expect(canonicalItemNumber('0012345')).toBe('12345');
-    expect(canonicalItemNumber('123456')).toBeNull();
+    expect(canonicalItemNumber('123456')).toBe('123456');
+    expect(canonicalItemNumber('1234567')).toBeNull();
   });
 
   it('rejects non-numbers, zero and too long input', () => {

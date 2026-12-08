@@ -242,7 +242,7 @@ export function createItemsService(db: Db) {
     const canonical = canonicalItemNumber(input);
     if (!canonical) {
       throw validationError([
-        { path: ['itemNumber'], message: 'Číslo TZ: 4 nebo 5 číslic (úvodní nuly se nepočítají)' },
+        { path: ['itemNumber'], message: 'Číslo TZ: 4 až 6 číslic (úvodní nuly se nepočítají)' },
       ]);
     }
     return canonical;
@@ -302,7 +302,7 @@ export function createItemsService(db: Db) {
     }
   }
 
-  /** Next free číslo TZ of the organization (after the highest 4–5 digit number). */
+  /** Next free číslo TZ (after the highest 4–5 digit number; 6-digit ones are typed by hand). */
   async function nextItemNumber(tx: DbOrTx, auth: AuthContext): Promise<string> {
     const [row] = await tx
       .select({ value: sql<string | null>`max(${item.itemNumber}::bigint)::text` })

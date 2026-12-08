@@ -893,7 +893,7 @@ export function InspectionPage() {
               const number = changes.itemNumber ? canonicalItemNumber(changes.itemNumber) : null;
               // Empty removes the číslo TZ (the item has none, ADR-0020).
               if (changes.itemNumber && !number) {
-                throw new Error('Číslo TZ má 1 až 5 číslic.');
+                throw new Error('Číslo TZ má 1 až 6 číslic.');
               }
               const taken =
                 number && items.find((i) => i.itemNumber === number && i.id !== item.id);

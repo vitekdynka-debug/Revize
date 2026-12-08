@@ -113,7 +113,7 @@ export function buildRowCandidate(
       } else {
         warnings.push({
           column: mapping.itemNumber,
-          message: `„${value}“ není číslo TZ (4 nebo 5 číslic) – artikl bude bez čísla TZ`,
+          message: `„${value}“ není číslo TZ (4 až 6 číslic) – artikl bude bez čísla TZ`,
           field: ITEM_NUMBER_KEY,
           value,
         });

@@ -246,7 +246,7 @@ export function ItemForm({
       pieces.forEach((piece, index) => {
         const raw = piece.itemNumber.trim();
         const number = raw ? canonicalItemNumber(raw) : null;
-        if (raw && !number) next[`pieces.${index}.itemNumber`] = 'Číslo TZ má 1 až 5 číslic';
+        if (raw && !number) next[`pieces.${index}.itemNumber`] = 'Číslo TZ má 1 až 6 číslic';
         else if (number && numbers.has(number))
           next[`pieces.${index}.itemNumber`] = `Stejné číslo jako kus ${numbers.get(number)! + 1}`;
         else if (number) numbers.set(number, index);
@@ -463,7 +463,7 @@ export function ItemForm({
             <>
               <TextInput
                 label="Číslo TZ"
-                description="4 nebo 5 číslic, v celé evidenci jen jednou; prázdné = bez čísla TZ"
+                description="4 až 6 číslic, v celé evidenci jen jednou; prázdné = bez čísla TZ"
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="bez čísla"

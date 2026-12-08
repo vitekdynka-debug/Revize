@@ -61,6 +61,7 @@ test('demo field mode: a technician records results and photos in the browser', 
   for (const digit of '10001') {
     await page.getByRole('dialog').getByRole('button', { name: digit, exact: true }).click();
   }
+  await page.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click();
   const sheet = page.getByRole('dialog').filter({ hasText: 'Výsledek kontroly' });
   await sheet.getByRole('button', { name: 'Vyhovuje', exact: true }).click();
   await expect(page.getByTestId('progress')).toHaveText('1 / 35 zkontrolováno');

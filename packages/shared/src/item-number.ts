@@ -1,14 +1,11 @@
 /**
- * Item number = "číslo TZ": a 4- or 5-digit code, unique in the whole organization. Leading
- * zeros carry no meaning: "01234" is the same item as "1234" (on the keypad a 4-digit number is
- * typed with a leading 0 so that lookup can fire after the 5th digit). Numbers are stored in
+ * Item number = "číslo TZ": a 4- to 6-digit code, unique in the whole organization. Leading
+ * zeros carry no meaning: "01234" is the same item as "1234" (the keypad looks up on Enter,
+ * whatever the length). Numbers are stored in
  * canonical form, without leading zeros (ADR-0012). The human designation ("Ž-01") is a
  * separate, optional text (`designation`).
  */
-export const ITEM_NUMBER_MAX_LENGTH = 5;
-
-/** The keypad looks up automatically after this many digits; shorter numbers are confirmed. */
-export const KEYPAD_AUTO_LENGTH = 5;
+export const ITEM_NUMBER_MAX_LENGTH = 6;
 
 const DIGITS = /^\d{1,12}$/;
 
@@ -20,9 +17,9 @@ export function canonicalItemNumber(input: string): string | null {
   return isValidItemNumber(canonical) ? canonical : null;
 }
 
-/** A stored item number: digits without leading zeros, at most 5 digits, not zero. */
+/** A stored item number: digits without leading zeros, at most 6 digits, not zero. */
 export function isValidItemNumber(value: string): boolean {
-  return /^[1-9]\d{0,4}$/.test(value);
+  return /^[1-9]\d{0,5}$/.test(value);
 }
 
 export const DESIGNATION_MAX_LENGTH = 50;

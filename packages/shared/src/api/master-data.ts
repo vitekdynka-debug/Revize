@@ -310,10 +310,10 @@ const itemFields = {
   locationId: idSchema.nullable(),
   equipmentTypeId: idSchema,
   /**
-   * Číslo TZ: 4 or 5 digits, unique in the organization; stored without leading zeros.
+   * Číslo TZ: 4 to 6 digits, unique in the organization; stored without leading zeros.
    * Null or empty: the item has no číslo TZ (ADR-0020).
    */
-  itemNumber: z.string().trim().max(5, 'Číslo TZ má nejvýš 5 číslic').nullable(),
+  itemNumber: z.string().trim().max(6, 'Číslo TZ má nejvýš 6 číslic').nullable(),
   designation: optionalText(50),
   qrCode: optionalText(200),
   fieldValues: z.record(z.string(), z.unknown()),

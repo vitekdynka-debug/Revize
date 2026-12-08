@@ -46,21 +46,25 @@ test('technician inspects a site: number pad, camera, defect with photo, new ite
   await expect(page.getByRole('heading', { name: 'Sklad Zlín' })).toBeVisible();
   await expect(page.getByTestId('progress')).toHaveText('0 / 4 zkontrolováno');
 
-  // Number pad: a 4-digit number typed with a leading zero opens after the 5th digit.
+  // Number pad: nothing opens while typing (numbers have 4 to 6 digits); OK looks up, and
+  // leading zeros do not matter.
   await page.getByRole('button', { name: 'Číslo', exact: true }).click();
   for (const digit of '04001') {
     await page.getByRole('dialog').getByRole('button', { name: digit, exact: true }).click();
   }
+  await expect(sheet(page)).toBeHidden();
+  await page.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click();
   await expect(sheet(page).getByRole('heading', { name: '4001', exact: true })).toBeVisible();
   await sheet(page).getByRole('button', { name: 'Vyhovuje', exact: true }).click();
   await expect(page.getByTestId('progress')).toHaveText('1 / 4 zkontrolováno');
 
-  // The designation (A1-01) from a quick key + digits, without the keyboard; opens by itself.
+  // The designation (A1-01) from a quick key + digits, without the keyboard; Enter looks up.
   await page.getByRole('button', { name: 'Číslo', exact: true }).click();
   await page.getByRole('button', { name: 'Označení A', exact: true }).click();
   for (const digit of '101') {
     await page.getByRole('dialog').getByRole('button', { name: digit, exact: true }).click();
   }
+  await page.keyboard.press('Enter');
   await expect(sheet(page).getByTestId('designation')).toHaveText('A1-01');
   await sheet(page).getByRole('button', { name: 'Zavřít' }).last().click();
   await expect(sheet(page)).toBeHidden();

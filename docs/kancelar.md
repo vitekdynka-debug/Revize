@@ -42,7 +42,7 @@ Přihlášení na `https://<server>/` (účet administrátora z `.env`).
      klíč bodu se po uložení nemění.
 5. **Artikly:**
    - Filtrujte zákazníka a provozovnu, pak **Nový artikl**. Pole se nabídnou podle typu.
-   - **Číslo TZ** má 4 nebo 5 číslic a v celé evidenci je jen jednou. `04001` = `4001`.
+   - **Číslo TZ** má 4 až 6 číslic a v celé evidenci je jen jednou. `04001` = `4001`.
      Nepovinné: regály ho nemají a jinde ho můžete doplnit později (i v terénu naskenováním
      štítku). Artikl bez čísla se zobrazuje podle označení, přepínač **Jen bez čísla TZ** je
      vyfiltruje (i pro Export evidence).

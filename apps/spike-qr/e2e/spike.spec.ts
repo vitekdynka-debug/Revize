@@ -53,7 +53,11 @@ test('keypad defect with description is stored; re-opening shows the previous re
         .dispatchEvent('pointerdown');
     }
   };
+  const ok = () =>
+    page.getByRole('button', { name: 'OK', exact: true }).dispatchEvent('pointerdown');
+  // Nothing opens while typing (číslo TZ has 4 to 6 digits): OK looks up.
   await type('10002');
+  await ok();
   await expect(card(page).locator('.card-number')).toHaveText('10002');
   await card(page).getByRole('button', { name: 'Závada' }).tap();
   await card(page).getByRole('button', { name: 'Uložit závadu' }).tap();
@@ -65,13 +69,12 @@ test('keypad defect with description is stored; re-opening shows the previous re
   await expect(page.locator('.manual-input')).toHaveValue('');
 
   await type('10002');
+  await ok();
   await expect(card(page)).toContainText('už zkontrolováno');
   await expect(card(page)).toContainText('Závada – vyřazeno – Ohnutý příčník');
 });
 
-test('4- and 5-digit series: leading 0 on the keypad, OK for short numbers, scanner too', async ({
-  page,
-}) => {
+test('4- to 6-digit series: leading 0 ignored, OK looks up, scanner too', async ({ page }) => {
   await page.goto('/#/keypad');
   const press = async (keys: string) => {
     for (const key of keys) {
@@ -81,12 +84,14 @@ test('4- and 5-digit series: leading 0 on the keypad, OK for short numbers, scan
         .dispatchEvent('pointerdown');
     }
   };
-  // 04001 = item 4001: opens right after the 5th digit.
+  // 04001 = item 4001 (the leading zero does not matter), after OK.
   await press('04001');
+  await expect(card(page)).toBeHidden();
+  await page.getByRole('button', { name: 'OK', exact: true }).dispatchEvent('pointerdown');
   await expect(card(page).locator('.card-number')).toHaveText('4001');
   await card(page).getByRole('button', { name: 'Zrušit' }).tap();
 
-  // Without the leading zero it waits for OK.
+  // Without the leading zero the same.
   await press('4002');
   await expect(card(page)).toBeHidden();
   await page.getByRole('button', { name: 'OK', exact: true }).dispatchEvent('pointerdown');

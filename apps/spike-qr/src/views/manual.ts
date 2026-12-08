@@ -1,5 +1,4 @@
-import { ITEM_NUMBER_MAX_LENGTH, KEYPAD_AUTO_LENGTH } from '@revize/shared';
-import { findItem } from '../catalog.js';
+import { ITEM_NUMBER_MAX_LENGTH } from '@revize/shared';
 import { runCheck } from '../check-flow.js';
 import { h } from '../dom.js';
 
@@ -34,14 +33,8 @@ export function manualView(root: HTMLElement, variant: 'manual' | 'keypad'): () 
     if (variant === 'manual') input.focus();
   };
 
-  /** Auto lookup after the 5th digit, but only for a number that exists. */
-  const maybeAutoSubmit = () => {
-    if (input.value.length === KEYPAD_AUTO_LENGTH && findItem(input.value)) void submit();
-  };
-
   input.addEventListener('input', () => {
     input.value = input.value.replace(/\D/g, '').slice(0, ITEM_NUMBER_MAX_LENGTH);
-    maybeAutoSubmit();
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') void submit();
@@ -51,7 +44,6 @@ export function manualView(root: HTMLElement, variant: 'manual' | 'keypad'): () 
     if (key === '⌫') input.value = input.value.slice(0, -1);
     else if (key === 'C') input.value = '';
     else if (input.value.length < ITEM_NUMBER_MAX_LENGTH) input.value += key;
-    maybeAutoSubmit();
   };
   const keypad =
     variant === 'keypad'

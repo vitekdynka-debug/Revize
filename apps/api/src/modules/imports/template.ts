@@ -57,7 +57,7 @@ export async function importTemplate(
   help.addRows([
     [
       'Číslo TZ',
-      'Číslo (4 nebo 5 číslic)',
+      'Číslo (4 až 6 číslic)',
       'ne',
       'V celé evidenci jen jednou. Prázdné = přidělí se další volné číslo. Úvodní nuly se nepočítají.',
     ],

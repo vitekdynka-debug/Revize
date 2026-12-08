@@ -284,7 +284,8 @@ describe('items', () => {
     expect(errorCode(await api('POST', '/api/items', { ...base, qrCode: 'R10001' }))).toBe(
       'qr_code_taken',
     );
-    expect((await api('POST', '/api/items', { ...base, itemNumber: '123456' })).statusCode).toBe(
+    // Up to 6 digits (a 6-digit číslo TZ exists on site).
+    expect((await api('POST', '/api/items', { ...base, itemNumber: '1234567' })).statusCode).toBe(
       400,
     );
 

@@ -44,3 +44,11 @@ Na přání uživatele (rozhodnutí v chatu):
 - **Migrace `0010`:** pokud stávající data mají stejné číslo u dvou zákazníků, unikátní index
   v celé evidenci se zatím nevytvoří (zapíše se varování). API ale nové duplicity odmítá.
   Starší čísla delší než 5 číslic zůstávají platná.
+
+## Doplnění 2026-12-08: 6místná čísla, hledání až po potvrzení
+
+- V terénu se našlo 6místné číslo TZ: platné číslo TZ má **4 až 6 číslic** (`isValidItemNumber`,
+  `ITEM_NUMBER_MAX_LENGTH = 6`). Automatické číslování zůstává v řadě do 5 číslic, 6místná čísla
+  se zadávají ručně.
+- Číselník v terénu (i ve spike) už nehledá sám po páté číslici – vždy až po **OK / Enteru**
+  (5 číslic už nemusí být celé číslo). Klávesnice (i čtečka) píše do číselníku, Enter hledá.
